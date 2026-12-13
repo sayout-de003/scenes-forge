@@ -15,3 +15,8 @@
 # IDE
 .idea/
 .vscode/
+
+# Local Python venv for Qwen3-TTS (mlx-audio); ~650 MB, never commit
+.venv_tts/
+__pycache__/
+*.pyc

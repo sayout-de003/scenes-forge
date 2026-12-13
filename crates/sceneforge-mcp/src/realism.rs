@@ -324,10 +324,31 @@ impl ProductionEngine {
                         .or_else(|| m.files.iter().find(|f| f.path.ends_with(".wav")).map(|f| f.path.clone()))
                         .ok_or_else(|| SceneForgeError::Validation(format!("asset {aid} has no WAV")))?;
                     format!("{}/{}", asset.storage_path.trim_end_matches('/'), entry)
+                } else if tools.qwen_tts_mlx.is_some() {
+                    let speaker = voice::resolve_qwen_speaker(line.voice.as_deref(), &line.character_id);
+                    let rel = format!("projects/{project_id}/audio/dialogue/{sid}_{line_id}.wav");
+                    let abs = proj_dir.join(format!("audio/dialogue/{sid}_{line_id}.wav"));
+                    match voice::synthesize_speech_qwen(
+                        &line.text,
+                        &speaker,
+                        line.emotion.as_deref(),
+                        &abs,
+                    )
+                    .await
+                    {
+                        Ok(_) => {
+                            line.voice = Some(speaker);
+                            rel
+                        }
+                        Err(e) => {
+                            warnings.push(format!("{sid}/{}: Qwen3-TTS failed: {e}", line.id));
+                            continue;
+                        }
+                    }
                 } else {
                     let Some(voice_name) = voice::resolve_voice(line.voice.as_deref(), &line.character_id) else {
                         warnings.push(format!(
-                            "{sid}/{}: no Piper voice installed (set SCENEFORGE_PIPER_VOICES); line left silent",
+                            "{sid}/{}: neither Qwen3-TTS (mlx-audio) nor Piper voice installed; line left silent",
                             line.id
                         ));
                         continue;

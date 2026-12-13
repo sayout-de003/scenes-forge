@@ -24,6 +24,11 @@ struct Args {
     #[arg(long, env = "SCENEFORGE_API_TOKEN")]
     api_token: Option<String>,
 
+    /// Comma-separated public hostnames/IPs (optionally host:port) allowed to
+    /// use the MCP endpoint, e.g. "187.55.162.114,studio.example.com".
+    #[arg(long, env = "SCENEFORGE_ALLOWED_HOSTS", value_delimiter = ',')]
+    allowed_hosts: Vec<String>,
+
     #[arg(long, env = "SCENEFORGE_FRONTEND_DIST")]
     frontend_dist: Option<String>,
 
@@ -99,6 +104,7 @@ async fn main() -> anyhow::Result<()> {
             api_token: args.api_token,
             worker_registration_secret: None,
             frontend_dist_dir,
+            mcp_allowed_hosts: args.allowed_hosts,
         },
     };
 

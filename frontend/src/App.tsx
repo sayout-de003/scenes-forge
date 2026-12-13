@@ -44,6 +44,10 @@ const NAV_ITEMS: Array<{ id: NavTab; label: string }> = [
 export function App() {
   const [tab, setTab] = useState<NavTab>("dashboard");
   const [token, setToken] = useState<string>(() => localStorage.getItem("sf_token") || "");
+  const [authFailed, setAuthFailed] = useState(false);
+  const [keyDraft, setKeyDraft] = useState("");
+  const withKey = (url: string) =>
+    token ? `${url}${url.includes("?") ? "&" : "?"}access_token=${encodeURIComponent(token)}` : url;
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
   const [workers, setWorkers] = useState<WorkerRecord[]>([]);
@@ -103,13 +107,18 @@ export function App() {
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes("UNAUTHORIZED")) {
+        setAuthFailed(true);
+        return;
+      }
+      setError(msg);
     }
   }
 
   useEffect(() => {
     void refreshAll();
-    const es = new EventSource("/api/v1/events");
+    const es = new EventSource(withKey("/api/v1/events"));
     const onEvent = (e: MessageEvent) => {
       setEvents((prev) => [`${e.type}: ${e.data}`, ...prev.slice(0, 29)]);
       void refreshAll();
@@ -326,6 +335,42 @@ export function App() {
   const frameArtifacts = artifacts.filter((a) => a.kind === "render_frame");
   const videoArtifacts = artifacts.filter((a) => a.kind === "final_video");
   const blendArtifacts = artifacts.filter((a) => a.kind === "blend_project");
+
+  if (authFailed) {
+    return (
+      <div style={{ display: "grid", placeItems: "center", minHeight: "100vh" }}>
+        <div className="card" style={{ width: 420 }}>
+          <h2>SceneForge access key</h2>
+          <p className="muted">
+            This studio is private. Enter the access key (SCENEFORGE_API_TOKEN) shown when the server was deployed.
+            It is stored only in this browser.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const k = keyDraft.trim();
+              localStorage.setItem("sf_token", k);
+              setToken(k);
+              setAuthFailed(false);
+              setError("");
+            }}
+          >
+            <input
+              type="password"
+              autoFocus
+              value={keyDraft}
+              onChange={(e) => setKeyDraft(e.target.value)}
+              placeholder="sf_..."
+              style={{ width: "100%", marginBottom: 10 }}
+            />
+            <button className="btn" type="submit" disabled={!keyDraft.trim()}>
+              Unlock studio
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="layout">
@@ -974,7 +1019,7 @@ export function App() {
               <div className="frame-grid">
                 {frameArtifacts.slice(0, 24).map((f) => (
                   <div key={f.id} className="frame-tile">
-                    <img src={`/api/v1/artifacts/${f.id}/download`} alt={f.filename} />
+                    <img src={withKey(`/api/v1/artifacts/${f.id}/download`)} alt={f.filename} />
                     <div className="meta">
                       {f.shot_id} · {f.filename}
                     </div>
@@ -998,12 +1043,12 @@ export function App() {
                   <video
                     controls
                     style={{ width: "100%", maxWidth: 860, borderRadius: 8 }}
-                    src={`/api/v1/exports/${v.id}/download`}
+                    src={withKey(`/api/v1/exports/${v.id}/download`)}
                   />
                   <div className="row-actions" style={{ marginTop: 10 }}>
                     <a
                       className="btn"
-                      href={`/api/v1/exports/${v.id}/download`}
+                      href={withKey(`/api/v1/exports/${v.id}/download`)}
                       download={v.filename}
                     >
                       Download {v.filename}
@@ -1012,7 +1057,7 @@ export function App() {
                       <a
                         key={b.id}
                         className="btn secondary"
-                        href={`/api/v1/artifacts/${b.id}/download`}
+                        href={withKey(`/api/v1/artifacts/${b.id}/download`)}
                         download={b.filename}
                       >
                         Download {b.filename}

@@ -21,6 +21,7 @@ async fn spawn_test_server(api_token: Option<String>) -> (String, std::path::Pat
             api_token,
             worker_registration_secret: None,
             frontend_dist_dir: None,
+            mcp_allowed_hosts: vec![],
         },
     };
     let app = build_router(state);

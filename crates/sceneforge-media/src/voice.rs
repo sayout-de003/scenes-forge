@@ -39,8 +39,15 @@ pub struct MouthCue {
 pub struct VoiceToolsStatus {
     pub piper: Option<String>,
     pub piper_voices: Vec<String>,
+    pub qwen_tts_mlx: Option<String>,
+    pub qwen_speakers: Vec<String>,
     pub rhubarb: Option<String>,
 }
+
+const DEFAULT_QWEN_MODEL: &str = "mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-4bit";
+const QWEN_SPEAKERS: &[&str] = &[
+    "Ryan", "Aiden", "Vivian", "Serena", "Dylan", "Eric", "Ono_Anna", "Sohee", "Uncle_Fu",
+];
 
 fn piper_bin() -> String {
     std::env::var("SCENEFORGE_PIPER_BIN").unwrap_or_else(|_| "piper".into())
@@ -50,6 +57,33 @@ fn rhubarb_bin() -> String {
 }
 fn voices_dir() -> PathBuf {
     PathBuf::from(std::env::var("SCENEFORGE_PIPER_VOICES").unwrap_or_else(|_| "./voices".into()))
+}
+fn qwen_python_bin() -> String {
+    if let Ok(p) = std::env::var("SCENEFORGE_TTS_PYTHON") {
+        return p;
+    }
+    let venv = PathBuf::from(".venv_tts/bin/python");
+    if venv.exists() {
+        return venv.display().to_string();
+    }
+    "python3".into()
+}
+fn qwen_model_id() -> String {
+    std::env::var("SCENEFORGE_QWEN_TTS_MODEL").unwrap_or_else(|_| DEFAULT_QWEN_MODEL.into())
+}
+
+async fn qwen_mlx_works(py: &str) -> bool {
+    matches!(
+        tokio::time::timeout(
+            Duration::from_secs(10),
+            Command::new(py)
+                .args(["-c", "import mlx_audio"])
+                .kill_on_drop(true)
+                .output()
+        )
+        .await,
+        Ok(Ok(out)) if out.status.success()
+    )
 }
 
 async fn bin_works(bin: &str, arg: &str) -> bool {
@@ -77,11 +111,31 @@ pub fn list_voices() -> Vec<String> {
 pub async fn voice_tools_status() -> VoiceToolsStatus {
     let piper = piper_bin();
     let rhubarb = rhubarb_bin();
+    let qwen_py = qwen_python_bin();
+    let qwen_ok = qwen_mlx_works(&qwen_py).await;
     VoiceToolsStatus {
         piper: bin_works(&piper, "--help").await.then_some(piper),
         piper_voices: list_voices(),
+        qwen_tts_mlx: qwen_ok.then_some(format!("{} ({})", qwen_py, qwen_model_id())),
+        qwen_speakers: if qwen_ok {
+            QWEN_SPEAKERS.iter().map(|s| (*s).to_string()).collect()
+        } else {
+            vec![]
+        },
         rhubarb: bin_works(&rhubarb, "--version").await.then_some(rhubarb),
     }
+}
+
+pub fn resolve_qwen_speaker(requested: Option<&str>, character_id: &str) -> String {
+    if let Some(r) = requested {
+        if valid_voice_name(r) && QWEN_SPEAKERS.iter().any(|s| s.eq_ignore_ascii_case(r)) {
+            return r.to_string();
+        }
+    }
+    let h = character_id
+        .bytes()
+        .fold(0u64, |a, b| a.wrapping_mul(31).wrapping_add(b as u64));
+    QWEN_SPEAKERS[(h % QWEN_SPEAKERS.len() as u64) as usize].to_string()
 }
 
 fn valid_voice_name(name: &str) -> bool {
@@ -167,6 +221,130 @@ pub async fn synthesize_speech(text: &str, voice: &str, out_wav: &Path) -> Resul
     let mut cmd = Command::new(piper_bin());
     cmd.arg("--model").arg(&model).arg("--output_file").arg(out_wav);
     run_bounded(cmd, Some(text), "piper").await?;
+    wav_duration_sec(out_wav).await
+}
+
+/// Synthesize expressive speech using Qwen3-TTS 0.6B (4-bit via `mlx-audio`) on Apple Silicon,
+/// normalizing output to 16-bit PCM WAV via FFmpeg for Rhubarb/amplitude lip-sync & mixing.
+pub async fn synthesize_speech_qwen(
+    text: &str,
+    speaker: &str,
+    emotion: Option<&str>,
+    out_wav: &Path,
+) -> Result<f32, SceneForgeError> {
+    let text: String = text.chars().filter(|c| !c.is_control() || *c == '\n').collect();
+    if text.trim().is_empty() || text.chars().count() > MAX_TEXT_CHARS {
+        return Err(SceneForgeError::Validation(format!(
+            "dialogue text must be 1..={MAX_TEXT_CHARS} characters"
+        )));
+    }
+    if !valid_voice_name(speaker) {
+        return Err(SceneForgeError::Validation(format!("invalid speaker name '{speaker}'")));
+    }
+    if let Some(parent) = out_wav.parent() {
+        tokio::fs::create_dir_all(parent)
+            .await
+            .map_err(|e| SceneForgeError::Storage(e.to_string()))?;
+    }
+
+    let tmp_dir = out_wav.with_extension(format!("qwen_tmp_{}", uuid::Uuid::new_v4().simple()));
+    tokio::fs::create_dir_all(&tmp_dir)
+        .await
+        .map_err(|e| SceneForgeError::Storage(e.to_string()))?;
+
+    let py = qwen_python_bin();
+    let model = qwen_model_id();
+    let lang = std::env::var("SCENEFORGE_QWEN_LANG").unwrap_or_else(|_| "English".into());
+    let max_tokens = (text.split_whitespace().count() * 18).clamp(80, 400);
+    let mut cmd = Command::new(&py);
+    cmd.args([
+        "-m",
+        "mlx_audio.tts.generate",
+        "--model",
+        &model,
+        "--text",
+        &text,
+        "--voice",
+        speaker,
+        "--lang_code",
+        &lang,
+        "--max_tokens",
+        &max_tokens.to_string(),
+        "--output_path",
+        &tmp_dir.display().to_string(),
+        "--file_prefix",
+        "line",
+        "--audio_format",
+        "wav",
+        "--join_audio",
+    ]);
+    if let Some(inst) = emotion.map(str::trim).filter(|s| !s.is_empty()) {
+        cmd.arg("--instruct").arg(inst);
+    }
+
+    let run_res = {
+        let _permit = limiter()
+            .acquire()
+            .await
+            .map_err(|e| SceneForgeError::Internal(e.to_string()))?;
+        cmd.env_clear()
+            .env("PATH", std::env::var("PATH").unwrap_or_default())
+            .env("HOME", std::env::var("HOME").unwrap_or_default())
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .kill_on_drop(true);
+        let child = cmd
+            .spawn()
+            .map_err(|e| SceneForgeError::Media(format!("mlx_audio failed to start: {e}")))?;
+        tokio::time::timeout(Duration::from_secs(300), child.wait_with_output())
+            .await
+            .map_err(|_| SceneForgeError::Media("mlx_audio timed out after 300s".into()))?
+            .map_err(|e| SceneForgeError::Media(format!("mlx_audio wait: {e}")))?
+    };
+
+    if !run_res.status.success() {
+        let _ = tokio::fs::remove_dir_all(&tmp_dir).await;
+        return Err(SceneForgeError::Media(format!(
+            "mlx_audio failed ({:?}): {}",
+            run_res.status.code(),
+            String::from_utf8_lossy(&run_res.stderr).chars().take(800).collect::<String>()
+        )));
+    }
+
+    // Locate generated WAV (line.wav or line_000.wav)
+    let mut found_wav = None;
+    if let Ok(mut rd) = tokio::fs::read_dir(&tmp_dir).await {
+        while let Ok(Some(entry)) = rd.next_entry().await {
+            let p = entry.path();
+            if p.extension().and_then(|e| e.to_str()) == Some("wav") {
+                found_wav = Some(p);
+                break;
+            }
+        }
+    }
+    let Some(raw_wav) = found_wav else {
+        let _ = tokio::fs::remove_dir_all(&tmp_dir).await;
+        return Err(SceneForgeError::Media("mlx_audio produced no WAV file".into()));
+    };
+
+    // Normalize to 16-bit PCM WAV (24 kHz) for consistent wav_duration_sec / amplitude_cues / rhubarb
+    let ff = Command::new("ffmpeg")
+        .args(["-y", "-i"])
+        .arg(&raw_wav)
+        .args(["-acodec", "pcm_s16le", "-ar", "24000"])
+        .arg(out_wav)
+        .output()
+        .await
+        .map_err(|e| SceneForgeError::Media(format!("ffmpeg wav normalize: {e}")))?;
+    let _ = tokio::fs::remove_dir_all(&tmp_dir).await;
+    if !ff.status.success() {
+        return Err(SceneForgeError::Media(format!(
+            "ffmpeg wav normalize failed: {}",
+            String::from_utf8_lossy(&ff.stderr)
+        )));
+    }
+
     wav_duration_sec(out_wav).await
 }
 

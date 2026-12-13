@@ -674,9 +674,12 @@ pub struct DialogueLineIR {
     pub text: String,
     #[serde(default)]
     pub start_frame_offset: u32,
-    /// Local TTS voice name (Piper model) when no recorded audio is supplied.
+    /// Local TTS voice name (Qwen3-TTS speaker or Piper model) when no recorded audio is supplied.
     #[serde(default)]
     pub voice: Option<String>,
+    /// Natural-language emotion/style instruction for expressive TTS (e.g. "awe-struck whisper", "angry booming").
+    #[serde(default)]
+    pub emotion: Option<String>,
     /// Recorded or synthesised WAV in the asset registry.
     #[serde(default)]
     pub audio_asset_id: Option<String>,

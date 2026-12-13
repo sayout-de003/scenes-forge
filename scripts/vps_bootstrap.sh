@@ -59,12 +59,17 @@ fi
 if ss -tlnH "sport = :$PORT" | grep -q . && ! systemctl is-active --quiet sceneforge-server; then
   for p in 18080 28080 38080; do ss -tlnH "sport = :$p" | grep -q . || { PORT=$p; break; }; done
 fi
+# Public addresses allowed to reach /mcp (plus any SCENEFORGE_EXTRA_HOSTS, e.g. a domain).
+PUBLIC_IP=$(curl -fsS -m 5 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')
+SSLIP_HOST="${PUBLIC_IP//./-}.sslip.io"   # HTTPS name for the bare IP (no DNS setup needed)
+PUBLIC_HOSTS="$PUBLIC_IP,$PUBLIC_IP:$PORT,$SSLIP_HOST${SCENEFORGE_EXTRA_HOSTS:+,$SCENEFORGE_EXTRA_HOSTS}"
 cat > "$ENV_FILE" <<EOF
 SCENEFORGE_BIND=0.0.0.0:$PORT
 SCENEFORGE_API_TOKEN=$TOKEN
 SCENEFORGE_DATABASE_URL=sqlite://$BASE/data/sceneforge.db
 SCENEFORGE_STORAGE_ROOT=$BASE/storage
 SCENEFORGE_FRONTEND_DIST=$BASE/frontend
+SCENEFORGE_ALLOWED_HOSTS=$PUBLIC_HOSTS
 SCENEFORGE_SERVER_URL=http://127.0.0.1:$PORT
 SCENEFORGE_WORKER_NAME=vps-cpu-worker
 SCENEFORGE_BLENDER_BIN=$BASE/blender/blender

@@ -37,7 +37,15 @@ pub fn build_router(state: AppState) -> Router {
     let mcp_service = StreamableHttpService::new(
         move || Ok(SceneForgeMcp::new(mcp_engine.clone())),
         Arc::new(LocalSessionManager::default()),
-        StreamableHttpServerConfig::default(),
+        {
+            let mut cfg = StreamableHttpServerConfig::default();
+            for h in &state.config.mcp_allowed_hosts {
+                if !h.trim().is_empty() && !cfg.allowed_hosts.contains(h) {
+                    cfg.allowed_hosts.push(h.trim().to_string());
+                }
+            }
+            cfg
+        },
     );
 
     let api_routes = Router::new()

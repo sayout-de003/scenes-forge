@@ -10,9 +10,10 @@ echo "==> Building web UI locally"
 
 echo "==> Uploading source to $HOST:/opt/sceneforge/src"
 ssh "$@" "$HOST" 'mkdir -p /opt/sceneforge/src'
-rsync -az --delete -e "ssh $*" \
+rsync -rlpzc --delete -e "ssh $*" \
   --exclude target --exclude mvp_run --exclude 'frontend/node_modules' \
   --exclude '*.db' --exclude storage --exclude worker_tmp --exclude asset_cache \
+  --exclude .git --exclude __pycache__ --exclude '*.pyc' \
   ./ "$HOST:/opt/sceneforge/src/"
 
 echo "==> Installing on server"

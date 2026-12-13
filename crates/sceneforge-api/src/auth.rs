@@ -28,6 +28,19 @@ pub fn extract_bearer(req: &Request) -> Option<&str> {
         .and_then(|v| v.to_str().ok())
         .and_then(|s| s.strip_prefix("Bearer "))
         .map(str::trim)
+        .or_else(|| {
+            // Browsers cannot attach headers to <img>/<video>/download links,
+            // and some MCP clients (ChatGPT connectors) cannot send custom
+            // headers: accept `?access_token=` on GET requests and on /mcp.
+            if req.method() != axum::http::Method::GET && !req.uri().path().starts_with("/mcp") {
+                return None;
+            }
+            req.uri()
+                .query()?
+                .split('&')
+                .find_map(|kv| kv.strip_prefix("access_token="))
+                .filter(|t| !t.is_empty())
+        })
 }
 
 /// Verify API bearer token when `SCENEFORGE_API_TOKEN` is configured.
