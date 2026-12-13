@@ -12,6 +12,7 @@ ALLOWED_OPERATIONS = {
     "setup_lighting",
     "create_vfx",
     "create_2d_layer",
+    "apply_facial",
 }
 
 

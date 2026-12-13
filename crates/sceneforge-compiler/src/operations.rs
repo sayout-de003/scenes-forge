@@ -16,10 +16,16 @@ pub fn compile_shot_operations(
 ) -> Vec<RendererOperation> {
     let mut ops = Vec::new();
     let samples = scene.project.render_profile.samples();
-    let scale = scene.project.render_profile.resolution_scale();
+    let mut scale = scene.project.render_profile.resolution_scale();
+    if let Some(max_h) = scene.project.render_profile.max_height() {
+        let short = scene.project.resolution[0].min(scene.project.resolution[1]).max(1);
+        scale = scale.min(max_h as f32 / short as f32);
+    }
+    // Even dimensions keep yuv420p encoders happy.
+    let even = |v: f32| ((v.round() as u32).max(128) + 1) & !1;
     let scaled_res = [
-        ((scene.project.resolution[0] as f32 * scale).round() as u32).max(128),
-        ((scene.project.resolution[1] as f32 * scale).round() as u32).max(128),
+        even(scene.project.resolution[0] as f32 * scale),
+        even(scene.project.resolution[1] as f32 * scale),
     ];
 
     ops.push(RendererOperation::InitScene {
@@ -45,7 +51,7 @@ pub fn compile_shot_operations(
         .iter()
         .find(|e| e.id == shot.environment)
         .cloned()
-        .unwrap_or_else(|| EnvironmentSpecIR { set_pieces: Default::default(), ground_material: Default::default(), hdri: Default::default(), scatter: Default::default(),
+        .unwrap_or_else(|| EnvironmentSpecIR { scene_model: Default::default(), set_pieces: Default::default(), ground_material: Default::default(), hdri: Default::default(), scatter: Default::default(),
             id: shot.environment.clone(),
             name: shot.environment.clone(),
             category: "natural".into(),
@@ -75,6 +81,7 @@ pub fn compile_shot_operations(
         ground_material: env.ground_material,
         scatter: env.scatter,
         set_pieces: env.set_pieces,
+        scene_model: env.scene_model,
     });
 
     // Characters & attached props

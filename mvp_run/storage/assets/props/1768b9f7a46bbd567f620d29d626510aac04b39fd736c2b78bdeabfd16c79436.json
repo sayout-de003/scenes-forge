@@ -1,0 +1,20 @@
+{
+  "id": "flute_001",
+  "name": "Bamboo Flute (Bansuri)",
+  "kind": "flute",
+  "asset_id": "lib_prop_flute",
+  "attach_to_character": null,
+  "position": [
+    0.18,
+    -0.25,
+    1.35
+  ],
+  "scale": 1.0,
+  "color": [
+    0.78,
+    0.6,
+    0.28,
+    1.0
+  ],
+  "model": null
+}

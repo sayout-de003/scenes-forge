@@ -20,7 +20,7 @@ use sceneforge_mcp::SceneForgeMcp;
 use crate::{
     auth::{require_api_auth, require_worker_auth},
     events,
-    routes::{assets, exports, projects, renders, scenes, workers},
+    routes::{assets, exports, projects, realism, renders, scenes, workers},
     state::AppState,
 };
 
@@ -78,6 +78,23 @@ pub fn build_router(state: AppState) -> Router {
             "/characters/{id}",
             get(assets::get_character).patch(assets::patch_character),
         )
+        .route("/assets/polyhaven/search", post(realism::polyhaven_search))
+        .route("/assets/polyhaven/import", post(realism::polyhaven_import))
+        .route("/assets/import-url", post(realism::import_url))
+        .route("/assets/import-uploaded", post(realism::import_uploaded))
+        .route("/voice/status", get(realism::voice_status))
+        .route(
+            "/projects/{id}/characters/{character_id}/model",
+            post(realism::assign_model),
+        )
+        .route(
+            "/projects/{id}/shots/{shot_id}/dialogue",
+            post(realism::add_dialogue),
+        )
+        .route("/projects/{id}/dialogue/prepare", post(realism::prepare_dialogue))
+        .route("/projects/{id}/enhance-realism", post(realism::enhance_realism))
+        .route("/projects/{id}/video-format", post(projects::set_video_format))
+        .route("/projects/{id}/inspect", get(realism::inspect))
         .route("/assets/search", post(assets::search_assets))
         .route("/assets/import", post(assets::import_asset))
         .route("/assets/generate", post(assets::generate_asset))
@@ -127,6 +144,7 @@ pub fn build_router(state: AppState) -> Router {
             "/workers/assets/{asset_id}/files/{*file_path}",
             get(workers::download_asset_file),
         )
+        .route("/workers/jobs/{id}/qa", post(workers::upload_qa_report))
         .route("/workers/jobs/{id}/complete", post(workers::complete_job))
         .route("/workers/jobs/{id}/fail", post(workers::fail_job))
         .layer(DefaultBodyLimit::max(256 * 1024 * 1024))

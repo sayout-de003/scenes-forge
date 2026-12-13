@@ -1,0 +1,44 @@
+{
+  "characters": [
+    "guardian_001",
+    "warrior_001"
+  ],
+  "findings": [
+    {
+      "character_id": "guardian_001",
+      "code": "CHARACTER_BELOW_GROUND",
+      "frame": 1,
+      "frames": [
+        1,
+        23
+      ],
+      "message": "guardian_001 feet are 0.58 m below terrain",
+      "severity": "warning",
+      "value": 0.578
+    },
+    {
+      "character_id": "warrior_001",
+      "code": "PARTIALLY_OUT_OF_FRAME",
+      "frame": 67,
+      "frames": [
+        67,
+        90
+      ],
+      "message": "only 45% of warrior_001 is inside the frame",
+      "severity": "info",
+      "value": 0.455
+    },
+    {
+      "character_id": "guardian_001",
+      "code": "SUBJECT_OCCLUDED",
+      "frame": 67,
+      "frames": [
+        67
+      ],
+      "message": "guardian_001 is blocked from camera by Tree_Canopy_9_0",
+      "occluder": "Tree_Canopy_9_0",
+      "severity": "warning"
+    }
+  ],
+  "shot_id": "shot_004"
+}

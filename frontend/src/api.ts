@@ -155,3 +155,12 @@ export async function apiFetch<T>(path: string, token: string, init?: RequestIni
   }
   return res.json() as Promise<T>;
 }
+
+export interface QaFindingView {
+  shot_id: string;
+  issue: string;
+  severity: string;
+  details: string;
+  suggested_operation?: unknown;
+  inspected_frames: string[];
+}

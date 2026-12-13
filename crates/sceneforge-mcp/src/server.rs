@@ -18,6 +18,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use sceneforge_assets::procedural::GenerateCharacterRequest;
+use sceneforge_assets::sources::{ImportLicense, PolyHavenHit, PolyHavenType};
 use sceneforge_core::{
     assets::{AssetKind, AssetManifest, AssetRecord},
     project::{
@@ -25,8 +26,9 @@ use sceneforge_core::{
         StoryboardRecord,
     },
     scene_ir::{
-        CameraSpecIR, CharacterSpecIR, EnvironmentSpecIR, LightingSpecIR, ProductionDimension,
-        RenderProfile, SceneIR, ShotAnimationIR, ShotSpecIR, VfxSpecIR,
+        AudioTrackIR, CameraSpecIR, CharacterModelIR, CharacterSpecIR, DialogueLineIR,
+        EnvironmentSpecIR, LightingSpecIR, ModelRefIR, ProductionDimension, RenderProfile, SceneIR,
+        ShotAnimationIR, ShotSpecIR, VfxSpecIR, VideoFormat,
     },
     CompiledScene, SceneForgeError, ValidationReport,
 };
@@ -75,8 +77,19 @@ pub struct CreateProductionInput {
     pub duration_seconds: Option<u32>,
     pub render_profile: Option<RenderProfile>,
     pub dimension: Option<ProductionDimension>,
+    /// Frame format chosen by the user: "landscape" (16:9 YouTube, 1920x1080, default)
+    /// or "portrait" (9:16 YouTube Shorts / Reels, 1080x1920).
+    #[serde(default)]
+    pub video_format: Option<VideoFormat>,
     pub scene_ir: Option<SceneIR>,
     pub auto_submit_render: Option<bool>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SetVideoFormatInput {
+    pub project_id: String,
+    /// "landscape" (16:9 YouTube) or "portrait" (9:16 Shorts)
+    pub video_format: VideoFormat,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -182,6 +195,100 @@ pub struct ConfigureLightingInput {
     pub lighting: LightingSpecIR,
 }
 
+// ---------------------------------------------------------------------------
+// Realism: assets, rigged characters, dialogue, photoreal dressing
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SearchPolyHavenInput {
+    /// hdris | textures | models
+    pub asset_type: PolyHavenType,
+    /// Keywords, e.g. "forest sunset", "mossy rock", "pine tree".
+    pub query: String,
+    #[serde(default)]
+    pub limit: Option<usize>,
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct PolyHavenSearchResult {
+    pub hits: Vec<PolyHavenHit>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ImportPolyHavenInput {
+    pub asset_type: PolyHavenType,
+    pub id: String,
+    /// 1k | 2k | 4k | 8k (default 2k)
+    #[serde(default)]
+    pub resolution: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ImportUrlsInput {
+    pub name: String,
+    pub kind: AssetKind,
+    /// Direct http(s) file URLs (GLB/GLTF/FBX/BLEND/OBJ/USD, HDR/EXR, PNG/JPG, WAV/MP3...).
+    pub urls: Vec<String>,
+    /// Licence declaration is mandatory; it is recorded in the provenance manifest.
+    pub license: ImportLicense,
+    #[serde(default)]
+    pub tags: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ImportUploadedInput {
+    pub name: String,
+    pub kind: AssetKind,
+    /// Paths relative to `<storage>/uploads/` on the server.
+    pub files: Vec<String>,
+    pub license: ImportLicense,
+    #[serde(default)]
+    pub tags: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct AssignCharacterModelInput {
+    pub project_id: String,
+    pub character_id: String,
+    pub model: CharacterModelIR,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct AddDialogueInput {
+    pub project_id: String,
+    pub shot_id: String,
+    pub line: DialogueLineIR,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct PrepareDialogueInput {
+    pub project_id: String,
+    #[serde(default)]
+    pub shot_id: Option<String>,
+    /// Re-synthesize lines that already have audio.
+    #[serde(default)]
+    pub force: bool,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct EnhanceRealismInput {
+    pub project_id: String,
+    /// Optionally switch to path-traced quality (standard | cinematic).
+    #[serde(default)]
+    pub render_profile: Option<RenderProfile>,
+    /// Multiplier on scatter counts (0 disables scatter, default 1).
+    #[serde(default)]
+    pub scatter_density: Option<f32>,
+    /// Import scan-quality scatter models (trees, rocks, plants). Default true.
+    #[serde(default)]
+    pub include_models: Option<bool>,
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct VoiceStatusResult {
+    pub tools: sceneforge_media::voice::VoiceToolsStatus,
+}
+
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct GenerateVfxInput {
     pub project_id: String,
@@ -271,6 +378,21 @@ pub struct WorkerRegisteredResult {
     pub worker_token: String,
 }
 
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct AssignEnvironmentSceneInput {
+    pub project_id: String,
+    pub environment_id: String,
+    pub scene_model: ModelRefIR,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct AddAudioTrackInput {
+    pub project_id: String,
+    pub track: AudioTrackIR,
+    #[serde(default)]
+    pub replace_existing: bool,
+}
+
 // -------------------------------------------------------------------------
 // MCP Tools (PRD Sections 7.1, 7.2, 7.3)
 // -------------------------------------------------------------------------
@@ -293,6 +415,7 @@ impl SceneForgeMcp {
                 duration_seconds: p.duration_seconds,
                 render_profile: p.render_profile,
                 dimension: p.dimension,
+                video_format: p.video_format,
                 scene_ir: p.scene_ir,
                 auto_submit_render: p.auto_submit_render,
             })
@@ -725,6 +848,159 @@ impl SceneForgeMcp {
         Ok(Json(manifest))
     }
 
+    #[tool(name = "set_video_format", description = "Switch a production between 16:9 landscape (YouTube) and 9:16 portrait (YouTube Shorts); cameras and 2D layouts reframe automatically and all shots re-render")]
+    async fn set_video_format(
+        &self,
+        Parameters(p): Parameters<SetVideoFormatInput>,
+    ) -> Result<Json<SceneIR>, ErrorData> {
+        let ir = self
+            .engine
+            .set_video_format(&p.project_id, p.video_format)
+            .await
+            .map_err(to_mcp_err)?;
+        Ok(Json(ir))
+    }
+
+    #[tool(name = "search_polyhaven_assets", description = "Search Poly Haven (CC0) for photoreal HDRIs, PBR texture sets and scanned 3D models")]
+    async fn search_polyhaven_assets(
+        &self,
+        Parameters(p): Parameters<SearchPolyHavenInput>,
+    ) -> Result<Json<PolyHavenSearchResult>, ErrorData> {
+        let hits = self
+            .engine
+            .search_polyhaven(p.asset_type, &p.query, p.limit.unwrap_or(10))
+            .await
+            .map_err(to_mcp_err)?;
+        Ok(Json(PolyHavenSearchResult { hits }))
+    }
+
+    #[tool(name = "import_polyhaven_asset", description = "Download a Poly Haven HDRI, texture set or model into a verified, content-addressed asset bundle that workers fetch automatically")]
+    async fn import_polyhaven_asset(
+        &self,
+        Parameters(p): Parameters<ImportPolyHavenInput>,
+    ) -> Result<Json<AssetRecord>, ErrorData> {
+        let a = self
+            .engine
+            .import_polyhaven(p.asset_type, &p.id, p.resolution.as_deref().unwrap_or("2k"))
+            .await
+            .map_err(to_mcp_err)?;
+        Ok(Json(a))
+    }
+
+    #[tool(name = "import_asset_from_url", description = "Import professional assets (rigged characters, mocap clips, models, HDRIs, audio) from direct URLs with a mandatory licence declaration")]
+    async fn import_asset_from_url(
+        &self,
+        Parameters(p): Parameters<ImportUrlsInput>,
+    ) -> Result<Json<AssetRecord>, ErrorData> {
+        let a = self
+            .engine
+            .import_urls(&p.name, p.kind, &p.urls, p.license, p.tags)
+            .await
+            .map_err(to_mcp_err)?;
+        Ok(Json(a))
+    }
+
+    #[tool(name = "import_uploaded_asset_files", description = "Register files the user copied into the server's storage/uploads/ folder (e.g. a Character Creator or Mixamo FBX) as a licensed asset bundle")]
+    async fn import_uploaded_asset_files(
+        &self,
+        Parameters(p): Parameters<ImportUploadedInput>,
+    ) -> Result<Json<AssetRecord>, ErrorData> {
+        let a = self
+            .engine
+            .import_uploaded_files(&p.name, p.kind, &p.files, p.license, p.tags)
+            .await
+            .map_err(to_mcp_err)?;
+        Ok(Json(a))
+    }
+
+    #[tool(name = "assign_character_model", description = "Replace a character's procedural stand-in with an imported rigged model (auto-detects Mixamo/Rigify/Unreal/CC/MPFB/VRM bones and ARKit/viseme facial shape keys)")]
+    async fn assign_character_model(
+        &self,
+        Parameters(p): Parameters<AssignCharacterModelInput>,
+    ) -> Result<Json<SceneIR>, ErrorData> {
+        let ir = self
+            .engine
+            .assign_character_model(&p.project_id, &p.character_id, p.model)
+            .await
+            .map_err(to_mcp_err)?;
+        Ok(Json(ir))
+    }
+
+    #[tool(name = "assign_environment_scene", description = "Replace an environment's procedural ground/trees with a full imported external 3D scene/environment model (GLB/glTF/FBX/BLEND/USD)")]
+    async fn assign_environment_scene(
+        &self,
+        Parameters(p): Parameters<AssignEnvironmentSceneInput>,
+    ) -> Result<Json<SceneIR>, ErrorData> {
+        let ir = self
+            .engine
+            .assign_environment_scene(&p.project_id, &p.environment_id, p.scene_model)
+            .await
+            .map_err(to_mcp_err)?;
+        Ok(Json(ir))
+    }
+
+    #[tool(name = "add_audio_track", description = "Attach an imported audio bundle (music, ambience, SFX WAV/MP3/OGG/FLAC) or procedural score track to the project")]
+    async fn add_audio_track(
+        &self,
+        Parameters(p): Parameters<AddAudioTrackInput>,
+    ) -> Result<Json<SceneIR>, ErrorData> {
+        let ir = self
+            .engine
+            .add_audio_track(&p.project_id, p.track, p.replace_existing)
+            .await
+            .map_err(to_mcp_err)?;
+        Ok(Json(ir))
+    }
+
+    #[tool(name = "add_dialogue", description = "Add or replace a spoken dialogue line in a shot (text, character, timing, optional Piper voice or recorded audio asset)")]
+    async fn add_dialogue(
+        &self,
+        Parameters(p): Parameters<AddDialogueInput>,
+    ) -> Result<Json<SceneIR>, ErrorData> {
+        let ir = self
+            .engine
+            .add_dialogue(&p.project_id, &p.shot_id, p.line)
+            .await
+            .map_err(to_mcp_err)?;
+        Ok(Json(ir))
+    }
+
+    #[tool(name = "prepare_dialogue", description = "Generate dialogue audio with local Piper TTS, compute phoneme lip-sync with Rhubarb, write subtitles and update facial animation")]
+    async fn prepare_dialogue(
+        &self,
+        Parameters(p): Parameters<PrepareDialogueInput>,
+    ) -> Result<Json<crate::realism::DialogueReport>, ErrorData> {
+        let r = self
+            .engine
+            .prepare_dialogue(&p.project_id, p.shot_id.as_deref(), p.force)
+            .await
+            .map_err(to_mcp_err)?;
+        Ok(Json(r))
+    }
+
+    #[tool(name = "get_voice_tools_status", description = "Report whether Piper TTS, installed voices and Rhubarb Lip Sync are available on the server")]
+    async fn get_voice_tools_status(&self) -> Result<Json<VoiceStatusResult>, ErrorData> {
+        Ok(Json(VoiceStatusResult { tools: sceneforge_media::voice::voice_tools_status().await }))
+    }
+
+    #[tool(name = "enhance_production_realism", description = "Automatically dress every environment with a matching photoreal HDRI, PBR ground material and scanned scatter models, and optionally switch to path-traced Cycles quality")]
+    async fn enhance_production_realism(
+        &self,
+        Parameters(p): Parameters<EnhanceRealismInput>,
+    ) -> Result<Json<crate::realism::RealismReport>, ErrorData> {
+        let r = self
+            .engine
+            .enhance_production_realism(
+                &p.project_id,
+                p.render_profile,
+                p.scatter_density.unwrap_or(1.0),
+                p.include_models.unwrap_or(true),
+            )
+            .await
+            .map_err(to_mcp_err)?;
+        Ok(Json(r))
+    }
+
     #[tool(name = "get_project_resources", description = "Retrieve full project record, artifacts, and asset manifest")]
     async fn get_project_resources(
         &self,
@@ -755,7 +1031,12 @@ impl ServerHandler for SceneForgeMcp {
         )
         .with_server_info(Implementation::new("sceneforge-mcp", env!("CARGO_PKG_VERSION")))
         .with_instructions(
-            "SceneForge Rust-native AI animation production studio. Use create_production or specialist tools to plan, compile, render via Blender workers, inspect frames, and assemble final video.",
+            "SceneForge Rust-native AI animation production studio. Use create_production or specialist tools to plan, compile, render via Blender workers, inspect frames, and assemble final video. \
+For photoreal results: (1) enhance_production_realism to dress environments with Poly Haven HDRIs, PBR ground and scanned scatter models; \
+(2) import rigged characters (import_asset_from_url / import_uploaded_asset_files with a licence) and assign_character_model; motion-capture clips go in generate_animation's `motion` field; \
+(3) add_dialogue then prepare_dialogue for Piper voices, Rhubarb lip-sync and subtitles; \
+(4) render with the standard or cinematic profile (Cycles path tracing, simulated Mantaflow fire/smoke); \
+(5) inspect_render returns measured exposure/flicker metrics and in-Blender framing/occlusion checks with suggested fixes.",
         )
     }
 

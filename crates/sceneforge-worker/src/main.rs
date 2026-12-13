@@ -47,7 +47,7 @@ struct Args {
     asset_cache: PathBuf,
 
     /// Render with CPU Cycles only (servers without a GPU / display).
-    #[arg(long, env = "SCENEFORGE_CPU_ONLY", default_value_t = false)]
+    #[arg(long, env = "SCENEFORGE_CPU_ONLY", action = clap::ArgAction::SetTrue, value_parser = clap::builder::BoolishValueParser::new())]
     cpu_only: bool,
 
     /// Process at most N jobs and exit cleanly (useful for CI/local pipeline runs).

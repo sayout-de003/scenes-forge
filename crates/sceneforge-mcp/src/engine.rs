@@ -21,7 +21,7 @@ use sceneforge_core::{
         ArtDirectionIR, AssetReferencesIR, AudioTrackIR, CameraSpecIR,
         CharacterSpecIR, EnvironmentSpecIR, LightingSpecIR, ProductionDimension, ProjectMetaIR,
         RenderProfile, RenderSettingsIR, SceneIR, ShotAnimationIR, ShotSpecIR,
-        VfxSpecIR,
+        VfxSpecIR, VideoFormat,
     },
     CompiledScene, SceneForgeError, ValidationReport,
 };
@@ -44,6 +44,9 @@ pub struct CreateProductionParams {
     pub duration_seconds: Option<u32>,
     pub render_profile: Option<RenderProfile>,
     pub dimension: Option<ProductionDimension>,
+    /// landscape (16:9 YouTube, default) or portrait (9:16 Shorts).
+    #[serde(default)]
+    pub video_format: Option<VideoFormat>,
     pub scene_ir: Option<SceneIR>,
     pub auto_submit_render: Option<bool>,
 }
@@ -113,6 +116,7 @@ impl ProductionEngine {
         duration_seconds: u32,
         render_profile: RenderProfile,
         dimension: ProductionDimension,
+        video_format: VideoFormat,
     ) -> SceneIR {
         let lower = prompt.to_lowercase();
         let fps = 24u32;
@@ -431,6 +435,8 @@ impl ProductionEngine {
                     &characters,
                     &env,
                     dimension == ProductionDimension::Mode2d,
+                    fps,
+                    video_format.is_portrait(),
                 );
             }
         }
@@ -444,7 +450,7 @@ impl ProductionEngine {
             project: ProjectMetaIR {
                 title: title.to_string(),
                 fps,
-                resolution: [1280, 720],
+                resolution: video_format.resolution(),
                 duration_frames: shots.iter().map(|s| s.duration_frames).sum(),
                 render_profile,
                 style: match dimension {
@@ -476,6 +482,7 @@ impl ProductionEngine {
                 id: "score_001".into(),
                 kind: "music".into(),
                 source_path: None,
+                audio_asset_id: None,
                 start_time_sec: 0.0,
                 volume: 0.85,
                 procedural_mood: Some(if is_krishna {
@@ -512,17 +519,25 @@ impl ProductionEngine {
         let duration_secs = params.duration_seconds.unwrap_or(15);
         let profile = params.render_profile.unwrap_or(RenderProfile::Preview);
         let dimension = params.dimension.unwrap_or(ProductionDimension::Mode3d);
+        let video_format = params.video_format.unwrap_or_default();
 
-        let mut scene_ir = params.scene_ir.unwrap_or_else(|| {
-            self.scaffold_scene_ir_from_prompt(
+        let mut scene_ir = match params.scene_ir {
+            Some(mut ir) => {
+                if params.video_format.is_some() {
+                    ir.project.resolution = video_format.resolution();
+                }
+                ir
+            }
+            None => self.scaffold_scene_ir_from_prompt(
                 &project_id,
                 &title,
                 &params.creative_prompt,
                 duration_secs,
                 profile,
                 dimension,
-            )
-        });
+                video_format,
+            ),
+        };
         scene_ir.project_id = project_id.clone();
 
         self.storage.ensure_project_dirs(&project_id).await?;
@@ -768,6 +783,7 @@ impl ProductionEngine {
                 15,
                 RenderProfile::Preview,
                 ProductionDimension::Mode3d,
+                VideoFormat::Landscape,
             )
         });
         ir.shots = shots;
@@ -1065,7 +1081,9 @@ impl ProductionEngine {
         project_id: &str,
         shot_id: Option<&str>,
     ) -> Result<Vec<QaFinding>, SceneForgeError> {
-        let jobs = self.db.list_render_jobs(Some(project_id)).await?;
+        let mut jobs = self.db.list_render_jobs(Some(project_id)).await?;
+        jobs.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        let mut seen_shots = std::collections::HashSet::new();
         let mut findings = Vec::new();
         for job in jobs {
             if let Some(target_shot) = shot_id {
@@ -1101,18 +1119,37 @@ impl ProductionEngine {
                     })),
                     inspected_frames: frame_paths,
                 });
-            } else {
-                findings.push(QaFinding {
-                    shot_id: job.shot_id.clone(),
-                    issue: "frames_ready_for_visual_inspection".into(),
-                    severity: "info".into(),
-                    details: format!(
-                        "All {} rendered frames verified on disk with SHA-256 checksums. Inspect image paths directly for composition/lighting review.",
-                        frame_paths.len()
-                    ),
-                    suggested_operation: None,
-                    inspected_frames: frame_paths,
-                });
+                continue;
+            }
+            if job.status != "COMPLETED" || !seen_shots.insert(job.shot_id.clone()) {
+                // inspect only the newest completed job per shot
+                continue;
+            }
+
+            // Measured image QA on the stored frames.
+            let mut abs_frames: Vec<std::path::PathBuf> = Vec::new();
+            for rel in &frame_paths {
+                if let Ok(p) = self.storage.resolve_safe(rel) {
+                    abs_frames.push(p);
+                }
+            }
+            abs_frames.sort();
+            let shot = job.shot_id.clone();
+            let image_findings = tokio::task::spawn_blocking(move || {
+                crate::visual_qa::analyse_shot_frames(&shot, &abs_frames, 24)
+            })
+            .await
+            .map_err(|e| SceneForgeError::Internal(e.to_string()))?;
+            findings.extend(image_findings);
+
+            // Geometric scene QA measured inside Blender by the worker.
+            let qa_rel = format!("projects/{}/renders/{}/qa_scene.json", project_id, job.shot_id);
+            if let Ok(qa_abs) = self.storage.resolve_safe(&qa_rel) {
+                if let Ok(raw) = tokio::fs::read(&qa_abs).await {
+                    if let Ok(report) = serde_json::from_slice::<serde_json::Value>(&raw) {
+                        findings.extend(crate::visual_qa::findings_from_scene_report(&job.shot_id, &report));
+                    }
+                }
             }
         }
         Ok(findings)
@@ -1189,6 +1226,40 @@ impl ProductionEngine {
     /// Compile and persist an immutable, content-addressed SceneIR snapshot
     /// (`projects/<id>/sceneir/<hash>.json` + `current.json`) so every compiled
     /// production is reproducible (PRD 8 & 21.2).
+    /// Switch an existing production between 16:9 landscape and 9:16 portrait.
+    /// Every shot's dependency hash changes, so all shots re-render.
+    pub async fn set_video_format(
+        &self,
+        project_id: &str,
+        format: VideoFormat,
+    ) -> Result<SceneIR, SceneForgeError> {
+        let proj = self
+            .db
+            .get_project(project_id)
+            .await?
+            .ok_or_else(|| SceneForgeError::NotFound(format!("project {project_id}")))?;
+        let mut ir = proj
+            .scene_ir
+            .ok_or_else(|| SceneForgeError::Validation("project has no SceneIR".into()))?;
+        ir.project.resolution = format.resolution();
+        if ir.project.dimension != ProductionDimension::Mode3d {
+            let chars = ir.characters.clone();
+            let envs = ir.environments.clone();
+            let with_bg = ir.project.dimension == ProductionDimension::Mode2d;
+            let fps = ir.project.fps;
+            for shot in ir.shots.iter_mut() {
+                if let Some(env) = envs.iter().find(|e| e.id == shot.environment) {
+                    shot.layers_2d = build_shot_2d_layers(shot, &chars, env, with_bg, fps, format.is_portrait());
+                }
+            }
+        }
+        self.db
+            .update_project_scene_ir(project_id, &ir, None, None)
+            .await?;
+        self.compile_snapshot(&ir).await?;
+        Ok(ir)
+    }
+
     pub async fn compile_snapshot(&self, ir: &SceneIR) -> Result<CompiledScene, SceneForgeError> {
         let compiled = self.compiler.compile(ir).await?;
         if let Err(e) = self.persist_scene_ir(ir).await {
@@ -1274,6 +1345,8 @@ pub fn build_shot_2d_layers(
     characters: &[CharacterSpecIR],
     env: &EnvironmentSpecIR,
     include_background: bool,
+    fps: u32,
+    portrait: bool,
 ) -> Vec<sceneforge_core::scene_ir::Layer2dSpecIR> {
     use sceneforge_assets::cutout2d::{build_background_2d, build_cutout_character, CutoutPlacement};
 
@@ -1288,10 +1361,12 @@ pub fn build_shot_2d_layers(
         };
         let anim = shot.animation.iter().find(|a| &a.character_id == cid);
         // Spread the cast across the frame when no explicit positions exist.
-        let default_x = if n <= 1.0 { 0.0 } else { -2.0 + 4.0 * i as f32 / (n - 1.0) };
+        // Vertical frames are ~4 units wide, landscape ~10: spread the cast to fit.
+        let (spread, limit) = if portrait { (1.1f32, 1.6f32) } else { (2.0f32, 4.2f32) };
+        let default_x = if n <= 1.0 { 0.0 } else { -spread + 2.0 * spread * i as f32 / (n - 1.0) };
         let start = anim.and_then(|a| a.start_position).unwrap_or(spec.initial_position);
         let end = anim.and_then(|a| a.end_position).unwrap_or(start);
-        let to_x = |v: [f32; 3]| if v == [0.0, 0.0, 0.0] { default_x } else { v[0].clamp(-4.2, 4.2) };
+        let to_x = |v: [f32; 3]| if v == [0.0, 0.0, 0.0] { default_x } else { v[0].clamp(-limit, limit) };
         let placement = CutoutPlacement {
             shot_id: &shot.id,
             action: anim.map(|a| a.action.as_str()).unwrap_or("idle"),
@@ -1303,6 +1378,19 @@ pub fn build_shot_2d_layers(
             x_end: to_x(end),
             // 3D depth (y) maps to 2D layer depth; keeps background giants behind.
             depth: (start[1].max(0.0) * 0.5).min(9.0) + i as f32 * 0.2,
+            mouth_cues: shot
+                .dialogue
+                .iter()
+                .filter(|d| &d.character_id == cid)
+                .flat_map(|d| {
+                    d.mouth_cues.iter().map(move |c| {
+                        (
+                            d.start_frame_offset + (c.start_sec * fps.max(1) as f32).round() as u32,
+                            c.shape.clone(),
+                        )
+                    })
+                })
+                .collect(),
         };
         layers.extend(build_cutout_character(spec, &placement));
     }

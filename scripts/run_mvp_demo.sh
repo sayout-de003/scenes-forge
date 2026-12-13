@@ -93,6 +93,18 @@ echo "[4/6] Running sceneforge-worker (Blender CLI + bpy adapter) for 4 shots...
   --max-jobs 4
 
 echo "[5/6] Calling MCP assemble_video (FFmpeg MP4 + audio)..."
+# Long renders outlive idle MCP sessions: open a fresh one for assembly.
+SESSION_ID=$(curl -fsS -D - -o /dev/null \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"mvp-verifier","version":"1.0"}}}' \
+  "${BASE_URL}/mcp" | awk -F': ' 'tolower($1)=="mcp-session-id"{gsub(/\r/,"",$2); print $2}')
+curl -fsS -o /dev/null \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "mcp-session-id: ${SESSION_ID}" \
+  -d '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+  "${BASE_URL}/mcp"
 ASSEMBLE_RESP=$(curl -fsS \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \

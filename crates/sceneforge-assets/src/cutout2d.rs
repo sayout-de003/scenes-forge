@@ -327,8 +327,31 @@ fn blink_frames(frames: u32, expression: &str, s: f32, seed: u64) -> Vec<Frame2d
     out
 }
 
-fn mouth_frames(frames: u32, action: &str, expression: &str, s: f32) -> Vec<Frame2dIR> {
+/// Rhubarb shape -> drawn mouth.
+fn rhubarb_mouth(shape: &str, base: &'static str) -> &'static str {
+    match shape {
+        "A" | "G" | "X" => if shape == "X" { base } else { "flat" },
+        "B" | "H" => "flat",
+        "C" | "D" => "open",
+        "E" | "F" => "o",
+        _ => base,
+    }
+}
+
+fn mouth_frames(frames: u32, action: &str, expression: &str, s: f32, cues: &[(u32, String)]) -> Vec<Frame2dIR> {
     let base = expression_mouth(expression);
+    if !cues.is_empty() {
+        let mut out = vec![Frame2dIR { frame_offset: 0, strokes: mouth_strokes(base, s) }];
+        for (f, shape) in cues {
+            if *f < frames {
+                let m = rhubarb_mouth(shape, base);
+                out.retain(|fr| fr.frame_offset != *f);
+                out.push(Frame2dIR { frame_offset: *f, strokes: mouth_strokes(m, s) });
+            }
+        }
+        out.sort_by_key(|f| f.frame_offset);
+        return out;
+    }
     let a = action.to_lowercase();
     if a.contains("talk") || a.contains("speak") || a.contains("sing") || a.contains("speech") {
         // Simple deterministic lip-flap cycle (real lip-sync timing can be
@@ -364,6 +387,8 @@ pub struct CutoutPlacement<'a> {
     pub x_end: f32,
     /// Base depth (characters further back appear behind).
     pub depth: f32,
+    /// Timed Rhubarb mouth shapes (frame offset within the shot, A-H/X).
+    pub mouth_cues: Vec<(u32, String)>,
 }
 
 /// Build a parented cutout puppet for `spec` with motion for `placement`.
@@ -457,7 +482,7 @@ pub fn build_cutout_character(spec: &CharacterSpecIR, placement: &CutoutPlacemen
     let mut eyes = layer(id("eyes"), "character_part", d - 0.04, [0.0, 0.32 * s], Some(id("head")));
     eyes.frames = blink_frames(placement.frames, placement.expression, s, spec.id.len() as u64 * 7919 + placement.frames as u64);
     let mut mouth = layer(id("mouth"), "character_part", d - 0.04, [0.0, 0.32 * s], Some(id("head")));
-    mouth.frames = mouth_frames(placement.frames, placement.action, placement.expression, s);
+    mouth.frames = mouth_frames(placement.frames, placement.action, placement.expression, s, &placement.mouth_cues);
 
     // Arms (child of torso, pivot at shoulders). Back arm behind torso.
     for (side, name, depth_off, keys) in [(-1.0f32, "arm_l", 0.03f32, motion.arm_l), (1.0, "arm_r", -0.03, motion.arm_r)] {
@@ -515,8 +540,9 @@ pub fn build_background_2d(env: &EnvironmentSpecIR, shot_id: &str) -> Vec<Layer2
     let mut sky_l = layer(id("sky"), "background", 40.0, [0.0, 0.0], None);
     let bands = 6;
     for b in 0..bands {
-        let z0 = GROUND_Z + b as f32 * (6.5 - GROUND_Z) / bands as f32;
-        let z1 = GROUND_Z + (b + 1) as f32 * (6.5 - GROUND_Z) / bands as f32 + 0.02;
+        // Sky reaches 9.0 so vertical (9:16) frames are covered too.
+        let z0 = GROUND_Z + b as f32 * (9.0 - GROUND_Z) / bands as f32;
+        let z1 = GROUND_Z + (b + 1) as f32 * (9.0 - GROUND_Z) / bands as f32 + 0.02;
         let k = 1.25 - b as f32 * 0.08;
         sky_l.strokes.push(Stroke2dIR {
             points: [(-8.0, z0), (-8.0, z1), (8.0, z1), (8.0, z0)].iter().map(|&(x, z)| p(x, z)).collect(),
@@ -531,7 +557,7 @@ pub fn build_background_2d(env: &EnvironmentSpecIR, shot_id: &str) -> Vec<Layer2
     // Sun or moon.
     let night = preset.contains("night") || preset.contains("moon");
     let elev = env.atmosphere.sun_elevation_deg.clamp(2.0, 80.0) / 80.0;
-    let mut sun = layer(id("sun"), "background", 38.0, [2.6, GROUND_Z + 0.6 + elev * 3.6], None);
+    let mut sun = layer(id("sun"), "background", 38.0, [1.4, GROUND_Z + 0.6 + elev * 3.6], None);
     let sun_col = if night { [0.92, 0.94, 1.0, 1.0] } else { [1.0, 0.86, 0.5, 1.0] };
     sun.strokes.push(Stroke2dIR {
         points: ellipse(0.0, 0.0, 0.45, 0.45, 28).into_iter().map(|(x, z)| p(x, z)).collect(),
@@ -686,6 +712,7 @@ mod tests {
             x_start: -2.0,
             x_end: 2.0,
             depth: 0.0,
+            mouth_cues: vec![],
         };
         let a = build_cutout_character(&ch, &pl);
         let b = build_cutout_character(&ch, &pl);

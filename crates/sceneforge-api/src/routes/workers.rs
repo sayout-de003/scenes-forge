@@ -128,6 +128,15 @@ pub async fn report_progress(
     ))
 }
 
+pub async fn upload_qa_report(
+    State(state): State<AppState>,
+    Path(job_id): Path<String>,
+    Json(report): Json<serde_json::Value>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let rel = state.engine.scheduler.store_qa_report(&job_id, &report).await?;
+    Ok(Json(serde_json::json!({ "stored": rel })))
+}
+
 pub async fn upload_frame(
     State(state): State<AppState>,
     Path(job_id): Path<String>,

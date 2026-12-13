@@ -9,7 +9,7 @@ use sceneforge_storage::{artifacts::ArtifactRecord, sha256_file, Database, Stora
 
 use crate::{
     audio::synthesize_ambient_wav,
-    ffmpeg::{FfmpegRunner, MediaProbeResult},
+    ffmpeg::{FfmpegRunner, MediaProbeResult, MixInput},
     subtitles::write_srt_file,
 };
 
@@ -70,6 +70,10 @@ pub async fn assemble_project_video(
             }
         }
 
+        // Speed profiles render every Nth frame: hold each one N times so
+        // shot timing (and audio/lip-sync alignment) stays exact.
+        let step = sceneforge_core::scene_ir::RenderProfile::frame_step_for(&shot_job.render_profile);
+        let shot_end = shot_job.frame_end;
         let frames = db.list_render_frames(&shot_job.id).await?;
         for f in frames {
             if f.status != "COMPLETED" {
@@ -84,7 +88,11 @@ pub async fn assemble_project_video(
                     span.shot_id, f.frame_number
                 ))
             })?;
-            ordered_frames.push(storage.resolve_safe(&rel)?);
+            let abs = storage.resolve_safe(&rel)?;
+            let hold = step.min(shot_end.saturating_sub(f.frame_number) + 1).max(1);
+            for _ in 0..hold {
+                ordered_frames.push(abs.clone());
+            }
         }
     }
 
@@ -92,26 +100,92 @@ pub async fn assemble_project_video(
     let fps = scene.project.fps.max(1);
     let total_duration_sec = ordered_frames.len() as f32 / fps as f32;
 
-    // Resolve or synthesize audio track
-    let audio_path = if let Some(track) = scene.audio.first() {
-        if let Some(ref src) = track.source_path {
-            let p = PathBuf::from(src);
-            if tokio::fs::try_exists(&p).await.unwrap_or(false) {
-                Some(p)
-            } else {
-                let p_rel = storage.resolve_safe(src).ok();
-                p_rel.filter(|pp| pp.exists())
-            }
-        } else {
-            let wav = proj_dir.join("audio/score.wav");
-            let mood = track.procedural_mood.as_deref().unwrap_or(&scene.project.style);
-            synthesize_ambient_wav(&wav, total_duration_sec, mood).await?;
-            Some(wav)
+    // Build the soundtrack: every music/ambience/SFX track at its offset,
+    // plus every dialogue line placed at its shot start + line offset.
+    let resolve_audio = |src: &str| -> Option<PathBuf> {
+        let p = PathBuf::from(src);
+        if p.is_absolute() && p.exists() {
+            return Some(p);
         }
-    } else {
+        storage.resolve_safe(src).ok().filter(|pp| pp.exists())
+    };
+    let mut mix_inputs: Vec<MixInput> = Vec::new();
+    for (ti, track) in scene.audio.iter().enumerate() {
+        let mut path = track.source_path.as_deref().and_then(resolve_audio);
+        if path.is_none() {
+            if let Some(aid) = &track.audio_asset_id {
+                if let Some(asset) = db.get_asset(aid).await? {
+                    let b = asset.metadata.get("bundle").cloned().unwrap_or_default();
+                    let entry = b.get("entry").and_then(|e| e.as_str()).map(String::from).or_else(|| {
+                        b.get("files")
+                            .and_then(|f| f.as_array())
+                            .and_then(|arr| arr.first())
+                            .and_then(|v| v.get("path"))
+                            .and_then(|p| p.as_str())
+                            .map(String::from)
+                    });
+                    if let Some(e) = entry {
+                        let rel = format!("{}/{}", asset.storage_path.trim_end_matches('/'), e);
+                        path = storage.resolve_safe(&rel).ok().filter(|p| p.exists());
+                    }
+                }
+            }
+        }
+        let path = match path {
+            Some(p) => Some(p),
+            None if track.source_path.is_none() && track.audio_asset_id.is_none() => {
+                let wav = proj_dir.join(format!("audio/score_{ti}.wav"));
+                let mood = track.procedural_mood.as_deref().unwrap_or(&scene.project.style);
+                synthesize_ambient_wav(&wav, total_duration_sec, mood).await?;
+                Some(wav)
+            }
+            None => {
+                tracing::warn!(track = %track.id, "audio track source missing; skipped");
+                None
+            }
+        };
+        if let Some(path) = path {
+            let k = track.kind.to_lowercase();
+            mix_inputs.push(MixInput {
+                path,
+                start_sec: track.start_time_sec as f64,
+                volume: track.volume,
+                is_music: k.contains("music") || k.contains("score") || k.contains("ambien"),
+            });
+        }
+    }
+    if scene.audio.is_empty() {
+        // No soundtrack declared: synthesize an ambient score under the dialogue.
         let wav = proj_dir.join("audio/ambient_score.wav");
         synthesize_ambient_wav(&wav, total_duration_sec, &scene.project.style).await?;
-        Some(wav)
+        mix_inputs.push(MixInput { path: wav, start_sec: 0.0, volume: 0.8, is_music: true });
+    }
+    let shot_start: std::collections::HashMap<&str, f64> =
+        spans.iter().map(|s| (s.shot_id.as_str(), s.start_sec)).collect();
+    for shot in &scene.shots {
+        for line in &shot.dialogue {
+            if let Some(path) = line.audio_path.as_deref().and_then(resolve_audio) {
+                let base = shot_start.get(shot.id.as_str()).copied().unwrap_or(0.0);
+                mix_inputs.push(MixInput {
+                    path,
+                    start_sec: base + line.start_frame_offset as f64 / fps as f64,
+                    volume: 1.0,
+                    is_music: false,
+                });
+            }
+        }
+    }
+    if mix_inputs.is_empty() {
+        let wav = proj_dir.join("audio/ambient_score.wav");
+        synthesize_ambient_wav(&wav, total_duration_sec, &scene.project.style).await?;
+        mix_inputs.push(MixInput { path: wav, start_sec: 0.0, volume: 1.0, is_music: true });
+    }
+    let audio_path = if mix_inputs.len() == 1 && mix_inputs[0].start_sec == 0.0 && (mix_inputs[0].volume - 1.0).abs() < 1e-3 {
+        Some(mix_inputs[0].path.clone())
+    } else {
+        let mixed = proj_dir.join("audio/final_mix.wav");
+        ffmpeg.mix_audio(&mix_inputs, total_duration_sec as f64, &mixed).await?;
+        Some(mixed)
     };
 
     // Subtitles if specified

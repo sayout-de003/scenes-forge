@@ -279,6 +279,40 @@ impl RenderScheduler {
     }
 
     /// Store an uploaded rendered frame PNG (or EXR) and validate its SHA-256 & header.
+    /// Persist the in-Blender geometric QA report for a job's shot.
+    pub async fn store_qa_report(
+        &self,
+        job_id: &str,
+        report: &serde_json::Value,
+    ) -> Result<String, SceneForgeError> {
+        let bytes = serde_json::to_vec_pretty(report)
+            .map_err(|e| SceneForgeError::Validation(e.to_string()))?;
+        if bytes.len() > 1024 * 1024 {
+            return Err(SceneForgeError::Validation("QA report exceeds 1 MiB".into()));
+        }
+        if !report.get("findings").map(|f| f.is_array()).unwrap_or(false) {
+            return Err(SceneForgeError::Validation("QA report must contain a findings array".into()));
+        }
+        let job = self
+            .db
+            .get_render_job(job_id)
+            .await?
+            .ok_or_else(|| SceneForgeError::NotFound(format!("render job {job_id}")))?;
+        self.storage.ensure_project_dirs(&job.project_id).await?;
+        let rel = format!(
+            "projects/{}/renders/{}/qa_scene.json",
+            job.project_id, job.shot_id
+        );
+        let abs = self.storage.resolve_safe(&rel)?;
+        if let Some(parent) = abs.parent() {
+            tokio::fs::create_dir_all(parent)
+                .await
+                .map_err(|e| SceneForgeError::Storage(e.to_string()))?;
+        }
+        self.storage.write_atomic(&abs, &bytes).await?;
+        Ok(rel)
+    }
+
     pub async fn store_rendered_frame(
         &self,
         job_id: &str,

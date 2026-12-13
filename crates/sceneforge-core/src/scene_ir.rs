@@ -10,11 +10,36 @@ pub enum RenderProfile {
     Preview,
     Standard,
     Cinematic,
+    /// CPU-only speed profile: <=480p, every 2nd frame rendered (shown twice),
+    /// 8 samples + denoise, no fluid/volume simulation, light scatter.
+    /// Target: ~2 s per rendered frame on a 4-8 core CPU (1 min video ~ 20-25 min).
+    FastCpu,
 }
 
 impl RenderProfile {
+    /// Render every Nth frame of the 24 fps timeline; assembly holds each frame N times.
+    pub fn frame_step(&self) -> u32 {
+        match self {
+            Self::FastCpu => 2,
+            _ => 1,
+        }
+    }
+
+    pub fn frame_step_for(profile: &str) -> u32 {
+        if profile.eq_ignore_ascii_case("fast_cpu") { 2 } else { 1 }
+    }
+
+    /// Maximum length of the frame's short side (480p for landscape and portrait).
+    pub fn max_height(&self) -> Option<u32> {
+        match self {
+            Self::FastCpu => Some(480),
+            _ => None,
+        }
+    }
+
     pub fn samples(&self) -> u32 {
         match self {
+            Self::FastCpu => 8,
             Self::Draft => 16,
             Self::Preview => 64,
             Self::Standard => 256,
@@ -24,11 +49,42 @@ impl RenderProfile {
 
     pub fn resolution_scale(&self) -> f32 {
         match self {
+            Self::FastCpu => 1.0,
             Self::Draft => 0.5,
             Self::Preview => 0.75,
             Self::Standard => 1.0,
             Self::Cinematic => 1.0,
         }
+    }
+}
+
+/// Delivery frame format, chosen by the user.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum VideoFormat {
+    /// 16:9 landscape, 1920x1080: standard YouTube video.
+    #[default]
+    #[serde(alias = "youtube", alias = "16:9", alias = "horizontal")]
+    Landscape,
+    /// 9:16 vertical, 1080x1920: YouTube Shorts / Reels / TikTok.
+    #[serde(alias = "shorts", alias = "9:16", alias = "vertical")]
+    Portrait,
+}
+
+impl VideoFormat {
+    pub fn resolution(&self) -> [u32; 2] {
+        match self {
+            Self::Landscape => [1920, 1080],
+            Self::Portrait => [1080, 1920],
+        }
+    }
+
+    pub fn of_resolution(res: [u32; 2]) -> Self {
+        if res[1] > res[0] { Self::Portrait } else { Self::Landscape }
+    }
+
+    pub fn is_portrait(&self) -> bool {
+        matches!(self, Self::Portrait)
     }
 }
 
@@ -429,6 +485,10 @@ pub struct EnvironmentSpecIR {
     pub scatter: Vec<ScatterIR>,
     #[serde(default)]
     pub set_pieces: Vec<PlacedModelIR>,
+    /// Full external scene/environment model (GLB/glTF/FBX/BLEND/USD).
+    /// When set, replaces the procedural ground grid and procedural trees.
+    #[serde(default)]
+    pub scene_model: Option<ModelRefIR>,
 }
 
 fn default_env_category() -> String {
@@ -782,6 +842,9 @@ pub struct AudioTrackIR {
     pub kind: String,
     #[serde(default)]
     pub source_path: Option<String>,
+    /// Imported audio asset bundle id (WAV/MP3/OGG/FLAC in asset registry).
+    #[serde(default)]
+    pub audio_asset_id: Option<String>,
     #[serde(default)]
     pub start_time_sec: f32,
     #[serde(default = "default_volume")]

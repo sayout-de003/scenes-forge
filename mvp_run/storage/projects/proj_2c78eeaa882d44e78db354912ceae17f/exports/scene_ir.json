@@ -1,0 +1,617 @@
+{
+  "schema_version": "1.0",
+  "project_id": "proj_2c78eeaa882d44e78db354912ceae17f",
+  "project": {
+    "title": "Ancient Forest Awakening",
+    "fps": 24,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "duration_frames": 360,
+    "render_profile": "fast_cpu",
+    "style": "stylized_cinematic_3d",
+    "dimension": "mode3d",
+    "art_direction": {
+      "palette": [
+        "#1f3c5d",
+        "#d8a638",
+        "#2b6f4b"
+      ],
+      "lighting_language": "volumetric_forest",
+      "mood": "mystical_cinematic",
+      "reference_notes": "Create a stylized young warrior standing in an ancient forest. The camera slowly moves towards the warrior. The warrior looks towards the sky as magical glowing particles appear around them. A giant mythical creature emerges in the background."
+    },
+    "seed": 2026
+  },
+  "assets": {
+    "characters": [
+      "warrior_001",
+      "guardian_001"
+    ],
+    "environments": [
+      "env_main"
+    ],
+    "props": [
+      "sword_001"
+    ],
+    "materials": [],
+    "animations": [],
+    "vfx": []
+  },
+  "characters": [
+    {
+      "id": "warrior_001",
+      "name": "Young Stylized Warrior",
+      "archetype": "warrior",
+      "version": 1,
+      "asset_id": "lib_char_warrior_young",
+      "proportions": {
+        "height_meters": 1.72,
+        "scale": 1.0,
+        "build_factor": 0.98
+      },
+      "appearance": {
+        "skin_color": [
+          0.76,
+          0.56,
+          0.43,
+          1.0
+        ],
+        "primary_outfit_color": [
+          0.14,
+          0.27,
+          0.46,
+          1.0
+        ],
+        "accent_color": [
+          0.85,
+          0.64,
+          0.22,
+          1.0
+        ],
+        "hair_color": [
+          0.1,
+          0.08,
+          0.07,
+          1.0
+        ],
+        "outfit_style": "tunic_cloak_armguards",
+        "accessories": [
+          "shoulder_cape",
+          "leather_belt"
+        ],
+        "material": {
+          "roughness": 0.52,
+          "metallic": 0.12,
+          "emission_color": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "emission_strength": 0.0,
+          "subsurface_weight": 0.0
+        }
+      },
+      "rig_type": "biped_hero",
+      "default_expression": "determined",
+      "initial_position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "initial_rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "model": null
+    },
+    {
+      "id": "guardian_001",
+      "name": "Ancient Forest Guardian",
+      "archetype": "mythical_creature",
+      "version": 1,
+      "asset_id": "lib_char_guardian",
+      "proportions": {
+        "height_meters": 4.4,
+        "scale": 2.1,
+        "build_factor": 1.45
+      },
+      "appearance": {
+        "skin_color": [
+          0.2,
+          0.25,
+          0.22,
+          1.0
+        ],
+        "primary_outfit_color": [
+          0.24,
+          0.34,
+          0.25,
+          1.0
+        ],
+        "accent_color": [
+          0.25,
+          0.88,
+          0.95,
+          1.0
+        ],
+        "hair_color": [
+          0.18,
+          0.24,
+          0.16,
+          1.0
+        ],
+        "outfit_style": "moss_stone_antlers",
+        "accessories": [
+          "glowing_runes",
+          "crown_antlers"
+        ],
+        "material": {
+          "roughness": 0.78,
+          "metallic": 0.05,
+          "emission_color": [
+            0.25,
+            0.88,
+            0.95,
+            1.0
+          ],
+          "emission_strength": 2.2,
+          "subsurface_weight": 0.0
+        }
+      },
+      "rig_type": "creature_colossus",
+      "default_expression": "awakened",
+      "initial_position": [
+        0.6,
+        11.5,
+        0.0
+      ],
+      "initial_rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "model": null
+    }
+  ],
+  "environments": [
+    {
+      "id": "env_main",
+      "name": "Ancient Mystical Forest",
+      "category": "natural",
+      "preset": "ancient_forest",
+      "seed": 108,
+      "terrain_variation": 0.45,
+      "vegetation_density": 0.85,
+      "atmosphere": {
+        "fog_density": 0.025,
+        "sky_color": [
+          0.1,
+          0.19,
+          0.34,
+          1.0
+        ],
+        "sun_elevation_deg": 18.0
+      },
+      "ground_color": [
+        0.11,
+        0.18,
+        0.09,
+        1.0
+      ],
+      "foliage_color": [
+        0.1,
+        0.3,
+        0.14,
+        1.0
+      ],
+      "hdri": null,
+      "ground_material": null,
+      "scatter": [],
+      "set_pieces": []
+    }
+  ],
+  "props": [
+    {
+      "id": "sword_001",
+      "name": "Stylized Hero Sword",
+      "kind": "sword",
+      "asset_id": "lib_prop_sword",
+      "attach_to_character": "warrior_001",
+      "position": [
+        0.35,
+        0.0,
+        0.95
+      ],
+      "scale": 1.0,
+      "color": [
+        0.72,
+        0.76,
+        0.82,
+        1.0
+      ],
+      "model": null
+    }
+  ],
+  "scenes": [],
+  "shots": [
+    {
+      "id": "shot_001",
+      "purpose": "Establish the character standing in the mystical forest",
+      "subject": "warrior_001",
+      "duration_frames": 90,
+      "environment": "env_main",
+      "characters": [
+        "warrior_001"
+      ],
+      "camera": {
+        "type": "establishing_wide",
+        "movement": "slow_dolly_in",
+        "position": [
+          0.4,
+          -7.2,
+          2.1
+        ],
+        "target": [
+          0.0,
+          0.0,
+          1.25
+        ],
+        "focal_length_mm": 32.0,
+        "aperture_fstop": 2.8,
+        "focus_target": "warrior_001",
+        "depth_of_field": true,
+        "motion_blur": false,
+        "camera_shake": 0.0,
+        "composition": "rule_of_thirds"
+      },
+      "animation": [
+        {
+          "character_id": "warrior_001",
+          "action": "stand_idle",
+          "expression": "serene",
+          "start_frame_offset": 0,
+          "duration_frames": 90,
+          "start_position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "facing_deg": 0.0,
+          "intensity": 1.0,
+          "loop_motion": true,
+          "motion": null
+        }
+      ],
+      "lighting": "volumetric_forest",
+      "vfx": [
+        {
+          "effect_type": "dust",
+          "target_character": null,
+          "position": [
+            0.0,
+            0.0,
+            1.5
+          ],
+          "intensity": 0.6,
+          "color": [
+            0.95,
+            0.85,
+            0.55,
+            1.0
+          ],
+          "start_frame_offset": 0,
+          "duration_frames": 90
+        }
+      ],
+      "layers_2d": [],
+      "transition": null,
+      "dialogue": []
+    },
+    {
+      "id": "shot_002",
+      "purpose": "Hero looks toward the sky as glowing magic particles gather",
+      "subject": "warrior_001",
+      "duration_frames": 90,
+      "environment": "env_main",
+      "characters": [
+        "warrior_001"
+      ],
+      "camera": {
+        "type": "medium",
+        "movement": "slow_dolly_in",
+        "position": [
+          -1.1,
+          -4.2,
+          1.5
+        ],
+        "target": [
+          0.0,
+          0.0,
+          1.45
+        ],
+        "focal_length_mm": 45.0,
+        "aperture_fstop": 2.2,
+        "focus_target": "warrior_001",
+        "depth_of_field": true,
+        "motion_blur": false,
+        "camera_shake": 0.0,
+        "composition": "hero_center_low_angle"
+      },
+      "animation": [
+        {
+          "character_id": "warrior_001",
+          "action": "look_up_sky",
+          "expression": "wonder",
+          "start_frame_offset": 0,
+          "duration_frames": 90,
+          "start_position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "facing_deg": 0.0,
+          "intensity": 1.0,
+          "loop_motion": false,
+          "motion": null
+        }
+      ],
+      "lighting": "volumetric_forest",
+      "vfx": [
+        {
+          "effect_type": "magic_particles",
+          "target_character": "warrior_001",
+          "position": [
+            0.0,
+            0.0,
+            1.6
+          ],
+          "intensity": 1.2,
+          "color": [
+            0.35,
+            0.85,
+            1.0,
+            1.0
+          ],
+          "start_frame_offset": 0,
+          "duration_frames": 90
+        }
+      ],
+      "layers_2d": [],
+      "transition": null,
+      "dialogue": []
+    },
+    {
+      "id": "shot_003",
+      "purpose": "Close-up of expression change and swirling glowing energy",
+      "subject": "warrior_001",
+      "duration_frames": 90,
+      "environment": "env_main",
+      "characters": [
+        "warrior_001"
+      ],
+      "camera": {
+        "type": "close_up",
+        "movement": "orbit",
+        "position": [
+          0.85,
+          -2.5,
+          1.6
+        ],
+        "target": [
+          0.0,
+          0.0,
+          1.5
+        ],
+        "focal_length_mm": 55.0,
+        "aperture_fstop": 2.0,
+        "focus_target": "warrior_001",
+        "depth_of_field": true,
+        "motion_blur": false,
+        "camera_shake": 0.0,
+        "composition": "tight_portrait"
+      },
+      "animation": [
+        {
+          "character_id": "warrior_001",
+          "action": "raise_arms_wonder",
+          "expression": "awe",
+          "start_frame_offset": 0,
+          "duration_frames": 90,
+          "start_position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "facing_deg": 15.0,
+          "intensity": 1.0,
+          "loop_motion": false,
+          "motion": null
+        }
+      ],
+      "lighting": "dramatic_backlighting",
+      "vfx": [
+        {
+          "effect_type": "magic_particles",
+          "target_character": "warrior_001",
+          "position": [
+            0.0,
+            0.0,
+            1.5
+          ],
+          "intensity": 1.5,
+          "color": [
+            0.45,
+            0.92,
+            1.0,
+            1.0
+          ],
+          "start_frame_offset": 0,
+          "duration_frames": 90
+        }
+      ],
+      "layers_2d": [],
+      "transition": null,
+      "dialogue": []
+    },
+    {
+      "id": "shot_004",
+      "purpose": "Giant mythical creature emerges in the background behind the hero",
+      "subject": "guardian_001",
+      "duration_frames": 90,
+      "environment": "env_main",
+      "characters": [
+        "warrior_001",
+        "guardian_001"
+      ],
+      "camera": {
+        "type": "over_the_shoulder",
+        "movement": "crane_up",
+        "position": [
+          -1.8,
+          -5.2,
+          1.7
+        ],
+        "target": [
+          0.3,
+          6.0,
+          2.2
+        ],
+        "focal_length_mm": 28.0,
+        "aperture_fstop": 3.2,
+        "focus_target": "guardian_001",
+        "depth_of_field": true,
+        "motion_blur": false,
+        "camera_shake": 0.0,
+        "composition": "depth_reveal"
+      },
+      "animation": [
+        {
+          "character_id": "warrior_001",
+          "action": "turn_alert",
+          "expression": "determined",
+          "start_frame_offset": 0,
+          "duration_frames": 90,
+          "start_position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "facing_deg": 170.0,
+          "intensity": 1.0,
+          "loop_motion": false,
+          "motion": null
+        },
+        {
+          "character_id": "guardian_001",
+          "action": "emerge_colossus",
+          "expression": "awakened",
+          "start_frame_offset": 0,
+          "duration_frames": 90,
+          "start_position": [
+            0.5,
+            13.0,
+            -0.6
+          ],
+          "end_position": [
+            0.5,
+            8.2,
+            0.0
+          ],
+          "facing_deg": 180.0,
+          "intensity": 1.0,
+          "loop_motion": false,
+          "motion": null
+        }
+      ],
+      "lighting": "volumetric_forest",
+      "vfx": [
+        {
+          "effect_type": "magic_particles",
+          "target_character": "warrior_001",
+          "position": [
+            0.0,
+            0.0,
+            1.5
+          ],
+          "intensity": 1.4,
+          "color": [
+            0.35,
+            0.88,
+            1.0,
+            1.0
+          ],
+          "start_frame_offset": 0,
+          "duration_frames": 90
+        },
+        {
+          "effect_type": "fog",
+          "target_character": null,
+          "position": [
+            0.0,
+            7.0,
+            1.2
+          ],
+          "intensity": 1.1,
+          "color": [
+            0.28,
+            0.55,
+            0.72,
+            1.0
+          ],
+          "start_frame_offset": 0,
+          "duration_frames": 90
+        }
+      ],
+      "layers_2d": [],
+      "transition": null,
+      "dialogue": []
+    }
+  ],
+  "audio": [
+    {
+      "id": "score_001",
+      "kind": "music",
+      "source_path": null,
+      "start_time_sec": 0.0,
+      "volume": 0.85,
+      "procedural_mood": "epic_mystic"
+    }
+  ],
+  "subtitles": [],
+  "render_settings": {
+    "preferred_engine": "BLENDER_EEVEE",
+    "frame_format": "PNG",
+    "video_codec": "libx264",
+    "denoising": true
+  },
+  "dependencies": [],
+  "provenance": {
+    "controller": "external_ai_mcp",
+    "creative_prompt": "Create a stylized young warrior standing in an ancient forest. The camera slowly moves towards the warrior. The warrior looks towards the sky as magical glowing particles appear around them. A giant mythical creature emerges in the background.",
+    "license_summary": "CC0-1.0 procedural assets"
+  }
+}

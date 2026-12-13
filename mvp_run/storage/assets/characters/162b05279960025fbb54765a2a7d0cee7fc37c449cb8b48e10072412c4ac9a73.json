@@ -1,0 +1,68 @@
+{
+  "id": "preset_krishna_devotional",
+  "name": "Lord Krishna (Stylized)",
+  "archetype": "mythological",
+  "version": 1,
+  "asset_id": "lib_char_krishna",
+  "proportions": {
+    "height_meters": 1.74,
+    "scale": 1.0,
+    "build_factor": 0.96
+  },
+  "appearance": {
+    "skin_color": [
+      0.22,
+      0.46,
+      0.72,
+      1.0
+    ],
+    "primary_outfit_color": [
+      0.95,
+      0.76,
+      0.16,
+      1.0
+    ],
+    "accent_color": [
+      0.15,
+      0.65,
+      0.55,
+      1.0
+    ],
+    "hair_color": [
+      0.07,
+      0.07,
+      0.1,
+      1.0
+    ],
+    "outfit_style": "dhoti_angavastram_crown",
+    "accessories": [
+      "peacock_feather_crown",
+      "golden_waistband"
+    ],
+    "material": {
+      "roughness": 0.42,
+      "metallic": 0.18,
+      "emission_color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emission_strength": 0.0,
+      "subsurface_weight": 0.15
+    }
+  },
+  "rig_type": "biped_hero",
+  "default_expression": "serene_smile",
+  "initial_position": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "initial_rotation": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "model": null
+}

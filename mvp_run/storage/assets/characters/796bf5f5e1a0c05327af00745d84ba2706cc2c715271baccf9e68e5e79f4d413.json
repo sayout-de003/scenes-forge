@@ -1,0 +1,68 @@
+{
+  "id": "preset_warrior_young",
+  "name": "Young Stylized Warrior",
+  "archetype": "warrior",
+  "version": 1,
+  "asset_id": "lib_char_warrior_young",
+  "proportions": {
+    "height_meters": 1.72,
+    "scale": 1.0,
+    "build_factor": 0.98
+  },
+  "appearance": {
+    "skin_color": [
+      0.76,
+      0.56,
+      0.43,
+      1.0
+    ],
+    "primary_outfit_color": [
+      0.14,
+      0.27,
+      0.46,
+      1.0
+    ],
+    "accent_color": [
+      0.85,
+      0.64,
+      0.22,
+      1.0
+    ],
+    "hair_color": [
+      0.1,
+      0.08,
+      0.07,
+      1.0
+    ],
+    "outfit_style": "tunic_cloak_armguards",
+    "accessories": [
+      "shoulder_cape",
+      "leather_belt"
+    ],
+    "material": {
+      "roughness": 0.52,
+      "metallic": 0.12,
+      "emission_color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emission_strength": 0.0,
+      "subsurface_weight": 0.0
+    }
+  },
+  "rig_type": "biped_hero",
+  "default_expression": "determined",
+  "initial_position": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "initial_rotation": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "model": null
+}

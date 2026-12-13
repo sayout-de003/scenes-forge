@@ -305,6 +305,49 @@
       },
       "type": "object"
     },
+    "CharacterModelIR": {
+      "description": "Binding of a character identity to an imported, rigged production model.",
+      "properties": {
+        "asset_id": {
+          "type": "string"
+        },
+        "bone_map": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Explicit canonical-role -> bone-name overrides (e.g. {\"head\": \"Head_M\"}).",
+          "type": "object"
+        },
+        "entry": {
+          "default": null,
+          "description": "File inside the asset bundle (e.g. `hero.glb`); first model file when omitted.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "face_profile": {
+          "default": "auto",
+          "description": "Facial rig convention: auto | arkit | oculus_visemes | custom",
+          "type": "string"
+        },
+        "normalize_height": {
+          "default": true,
+          "description": "Normalise the imported model to the character's `height_meters`.",
+          "type": "boolean"
+        },
+        "rig_profile": {
+          "default": "auto",
+          "description": "auto | mixamo | rigify | unreal | character_creator | mpfb | custom",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "type": "object"
+    },
     "CharacterProportionsIR": {
       "properties": {
         "build_factor": {
@@ -417,6 +460,18 @@
           "minItems": 3,
           "type": "array"
         },
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CharacterModelIR"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Professional rigged model (GLB/glTF/FBX/BLEND) from the asset registry.\nWhen absent the procedural stand-in rig is used."
+        },
         "name": {
           "type": "string"
         },
@@ -501,6 +556,72 @@
       ],
       "type": "object"
     },
+    "DialogueLineIR": {
+      "description": "One spoken line (PRD 18.1): audio is supplied or synthesised, then analysed\ninto timed mouth shapes for lip-sync.",
+      "properties": {
+        "audio_asset_id": {
+          "default": null,
+          "description": "Recorded or synthesised WAV in the asset registry.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "audio_path": {
+          "default": null,
+          "description": "Storage-relative path of the line's WAV (filled by `prepare_dialogue`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "character_id": {
+          "type": "string"
+        },
+        "duration_sec": {
+          "default": null,
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "mouth_cues": {
+          "default": [],
+          "description": "Timed mouth shapes (Rhubarb A-H, X) relative to the line start.",
+          "items": {
+            "$ref": "#/$defs/MouthCueIR"
+          },
+          "type": "array"
+        },
+        "start_frame_offset": {
+          "default": 0,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        },
+        "voice": {
+          "default": null,
+          "description": "Local TTS voice name (Piper model) when no recorded audio is supplied.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "character_id",
+        "text"
+      ],
+      "type": "object"
+    },
     "EnvironmentSpecIR": {
       "description": "Environment specification (PRD Section 11).",
       "properties": {
@@ -547,6 +668,28 @@
             "null"
           ]
         },
+        "ground_material": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TextureSetIR"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hdri": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HdriIR"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "id": {
           "type": "string"
         },
@@ -557,11 +700,25 @@
           "default": "ancient_forest",
           "type": "string"
         },
+        "scatter": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ScatterIR"
+          },
+          "type": "array"
+        },
         "seed": {
           "default": 42,
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
+        },
+        "set_pieces": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PlacedModelIR"
+          },
+          "type": "array"
         },
         "terrain_variation": {
           "default": 0.0,
@@ -580,11 +737,141 @@
       ],
       "type": "object"
     },
+    "Frame2dIR": {
+      "description": "A replacement drawing held from `frame_offset` until the next frame entry.",
+      "properties": {
+        "frame_offset": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "strokes": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Stroke2dIR"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "frame_offset"
+      ],
+      "type": "object"
+    },
+    "HdriIR": {
+      "description": "Image-based lighting from an HDRI asset.",
+      "properties": {
+        "asset_id": {
+          "type": "string"
+        },
+        "entry": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rotation_deg": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        },
+        "strength": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "type": "object"
+    },
+    "Keyframe2dIR": {
+      "description": "One cutout transform key. `rotation_deg` is counter-clockwise on screen.",
+      "properties": {
+        "frame_offset": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "offset": {
+          "default": [
+            0.0,
+            0.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "rotation_deg": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        },
+        "scale": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "frame_offset"
+      ],
+      "type": "object"
+    },
     "Layer2dSpecIR": {
       "description": "2D animation layer (PRD Section 15).",
       "properties": {
+        "frames": {
+          "default": [],
+          "description": "Frame-by-frame replacement drawings (expressions, blinks, lip-sync, traditional animation).",
+          "items": {
+            "$ref": "#/$defs/Frame2dIR"
+          },
+          "type": "array"
+        },
         "id": {
           "type": "string"
+        },
+        "keyframes": {
+          "default": [],
+          "description": "Transform keyframes (cutout / puppet animation), relative to the shot start.",
+          "items": {
+            "$ref": "#/$defs/Keyframe2dIR"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "default": "drawing",
+          "description": "background | character_part | effect | drawing",
+          "type": "string"
+        },
+        "parent": {
+          "default": null,
+          "description": "Parent layer id for bone-like cutout/puppet hierarchies.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pivot": {
+          "default": [
+            0.0,
+            0.0
+          ],
+          "description": "Joint/pivot position `[x, z]` (relative to the parent's pivot when parented).\nStrokes are drawn relative to this pivot.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
         },
         "source_path": {
           "default": null,
@@ -595,6 +882,7 @@
         },
         "strokes": {
           "default": [],
+          "description": "Base drawing (shown from the first frame).",
           "items": {
             "$ref": "#/$defs/Stroke2dIR"
           },
@@ -605,6 +893,7 @@
         },
         "z_depth": {
           "default": 0.0,
+          "description": "Depth into the screen (larger = further back). 2D space is the XZ plane.",
           "format": "float",
           "type": "number"
         }
@@ -625,6 +914,78 @@
         }
       ],
       "description": "Supports both shorthand preset string (e.g. \"golden_hour_forest\") and full structured config."
+    },
+    "ModelRefIR": {
+      "description": "Reference to a model file inside an asset bundle.",
+      "properties": {
+        "asset_id": {
+          "type": "string"
+        },
+        "entry": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "type": "object"
+    },
+    "MotionClipIR": {
+      "properties": {
+        "action_name": {
+          "default": null,
+          "description": "Action inside the file (first action when omitted).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "asset_id": {
+          "type": "string"
+        },
+        "entry": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "speed": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "type": "object"
+    },
+    "MouthCueIR": {
+      "properties": {
+        "end_sec": {
+          "format": "float",
+          "type": "number"
+        },
+        "shape": {
+          "description": "Rhubarb shape: A B C D E F G H X",
+          "type": "string"
+        },
+        "start_sec": {
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_sec",
+        "end_sec",
+        "shape"
+      ],
+      "type": "object"
     },
     "PbrMaterialIR": {
       "description": "PBR material configuration (PRD Section 13).",
@@ -665,6 +1026,55 @@
           "type": "number"
         }
       },
+      "type": "object"
+    },
+    "PlacedModelIR": {
+      "description": "A single placed hero/set-piece model.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "model": {
+          "$ref": "#/$defs/ModelRefIR"
+        },
+        "position": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "rotation_deg": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "scale": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "model"
+      ],
       "type": "object"
     },
     "ProductionDimension": {
@@ -775,6 +1185,17 @@
         "kind": {
           "type": "string"
         },
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelRefIR"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "name": {
           "type": "string"
         },
@@ -824,13 +1245,22 @@
     },
     "RenderProfile": {
       "description": "Render quality profile (PRD Section 14 & 16.3).",
-      "enum": [
-        "draft",
-        "preview",
-        "standard",
-        "cinematic"
-      ],
-      "type": "string"
+      "oneOf": [
+        {
+          "enum": [
+            "draft",
+            "preview",
+            "standard",
+            "cinematic"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "fast_cpu",
+          "description": "CPU-only speed profile: <=480p, every 2nd frame rendered (shown twice),\n8 samples + denoise, no fluid/volume simulation, light scatter.\nTarget: ~2 s per rendered frame on a 4-8 core CPU (1 min video ~ 20-25 min).",
+          "type": "string"
+        }
+      ]
     },
     "RenderSettingsIR": {
       "properties": {
@@ -851,6 +1281,62 @@
           "type": "string"
         }
       },
+      "type": "object"
+    },
+    "ScatterIR": {
+      "description": "Seeded instanced scattering of a model (trees, rocks, plants, debris).",
+      "properties": {
+        "area": {
+          "default": [
+            -18.0,
+            -4.0,
+            18.0,
+            26.0
+          ],
+          "description": "`[x_min, y_min, x_max, y_max]` scatter region on the ground.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "clear_radius": {
+          "default": 2.5,
+          "description": "Keep this radius around the origin (hero mark) clear.",
+          "format": "float",
+          "type": "number"
+        },
+        "count": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_scale": {
+          "default": 1.25,
+          "format": "float",
+          "type": "number"
+        },
+        "min_scale": {
+          "default": 0.800000011920929,
+          "format": "float",
+          "type": "number"
+        },
+        "model": {
+          "$ref": "#/$defs/ModelRefIR"
+        },
+        "seed_offset": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "model",
+        "count"
+      ],
       "type": "object"
     },
     "SceneDefinitionIR": {
@@ -943,6 +1429,18 @@
           "default": false,
           "type": "boolean"
         },
+        "motion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MotionClipIR"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Motion-capture / keyframed clip asset (FBX/GLB/BLEND) retargeted onto the character."
+        },
         "start_frame_offset": {
           "default": 0,
           "format": "uint32",
@@ -986,6 +1484,13 @@
           "default": [],
           "items": {
             "type": "string"
+          },
+          "type": "array"
+        },
+        "dialogue": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DialogueLineIR"
           },
           "type": "array"
         },
@@ -1057,6 +1562,24 @@
           "minItems": 4,
           "type": "array"
         },
+        "cyclic": {
+          "default": false,
+          "type": "boolean"
+        },
+        "fill": {
+          "default": null,
+          "description": "Fill colour; a filled stroke is automatically closed.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "line_width": {
           "format": "float",
           "type": "number"
@@ -1105,6 +1628,24 @@
         "start_sec",
         "end_sec",
         "text"
+      ],
+      "type": "object"
+    },
+    "TextureSetIR": {
+      "description": "PBR texture set (diffuse / roughness / normal / displacement / AO) asset.",
+      "properties": {
+        "asset_id": {
+          "type": "string"
+        },
+        "scale": {
+          "default": 12.0,
+          "description": "Texture repeats across the ground plane.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "asset_id"
       ],
       "type": "object"
     },

@@ -1,0 +1,2 @@
+[2m2026-12-13T06:55:07.943804Z[0m [33m WARN[0m [2msceneforge_server[0m[2m:[0m SCENEFORGE_API_TOKEN is not set; running in unauthenticated local-development mode
+[2m2026-12-13T06:55:07.958314Z[0m [32m INFO[0m [2msceneforge_server[0m[2m:[0m SceneForge Rust server listening (REST /api/v1, SSE /api/v1/events, MCP /mcp) [3maddr[0m[2m=[0m127.0.0.1:18080

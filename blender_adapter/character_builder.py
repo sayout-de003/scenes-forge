@@ -2,6 +2,10 @@
 
 import math
 import bpy
+from mathutils import Vector
+
+import assets_runtime
+import humanoid
 
 
 def make_pbr_material(name: str, color, roughness: float = 0.5, metallic: float = 0.0,
@@ -55,18 +59,27 @@ def _add_part(name: str, primitive: str, location, scale, rotation=(0.0, 0.0, 0.
         obj.data.materials.append(mat)
 
     if parent_armature is not None and bone_name is not None:
+        # Limb segments follow their bone's direction exactly.
+        bone = parent_armature.data.bones.get(bone_name)
+        if primitive == "cylinder" and bone is not None and any(
+            k in bone_name for k in ("arm", "leg", "shin")
+        ):
+            m3 = parent_armature.matrix_world.to_3x3()
+            direction = m3 @ (bone.tail_local - bone.head_local)
+            if direction.length > 1e-6:
+                obj.rotation_mode = "QUATERNION"
+                obj.rotation_quaternion = Vector((0.0, 0.0, -1.0)).rotation_difference(direction.normalized())
+                mid = parent_armature.matrix_world @ ((bone.head_local + bone.tail_local) * 0.5)
+                obj.location = mid
+        # Bone parenting is relative to the bone's TAIL; keep the exact world
+        # transform by re-applying it after parenting.
+        bpy.context.view_layer.update()
+        world = obj.matrix_world.copy()
         obj.parent = parent_armature
         obj.parent_type = "BONE"
         obj.parent_bone = bone_name
-        # Clear world offset caused by bone parenting by snapping matrix_parent_inverse
-        pose_bone = parent_armature.pose.bones.get(bone_name)
-        if pose_bone is not None:
-            bone_head = parent_armature.matrix_world @ pose_bone.head
-            obj.location = (
-                location[0] - bone_head.x,
-                location[1] - bone_head.y,
-                location[2] - bone_head.z,
-            )
+        bpy.context.view_layer.update()
+        obj.matrix_world = world
     return obj
 
 
@@ -92,7 +105,77 @@ def _build_armature(name: str, bones_def: list[tuple], location, rotation):
     return arm_obj
 
 
+def _register(registry: dict, cid: str, root, rig, face_meshes, bone_map, profile):
+    registry["characters"][cid] = root
+    registry.setdefault("rigs", {})[cid] = rig
+    registry.setdefault("face_meshes", {})[cid] = face_meshes
+    registry.setdefault("bone_maps", {})[cid] = bone_map
+    registry.setdefault("rig_profiles", {})[cid] = profile
+
+
+def import_character_model(op: dict, registry: dict):
+    """Import a professional rigged character (GLB/glTF/FBX/BLEND/USD)."""
+    cid = op["character_id"]
+    model = op["model"]
+    path = assets_runtime.resolve(model["asset_id"], model.get("entry"))
+    coll, objs = assets_runtime.import_model(path, f"CHR_{cid}")
+    if not objs:
+        raise RuntimeError(f"character model for {cid} imported no objects: {path}")
+
+    armatures = sorted((o for o in objs if o.type == "ARMATURE"), key=lambda a: len(a.data.bones), reverse=True)
+    rig = armatures[0] if armatures else None
+
+    # A clean root empty owns placement/root motion; the rig keeps its pose.
+    root = bpy.data.objects.new(f"CHR_ROOT_{cid}", None)
+    coll.objects.link(root)
+    for o in objs:
+        if o.parent is None:
+            o.parent = root
+
+    target_h = float(op.get("height_meters") or 0.0) * float(op.get("scale", 1.0))
+    lo, hi = assets_runtime.world_bbox(objs)
+    if lo is not None:
+        height = max(1e-4, hi.z - lo.z)
+        if model.get("normalize_height", True) and target_h > 0.05:
+            k = target_h / height
+            root.scale = (k, k, k)
+            bpy.context.view_layer.update()
+            lo, hi = assets_runtime.world_bbox(objs)
+        # centre on XY origin and put the feet on the ground plane
+        root.location = (-(lo.x + hi.x) / 2.0, -(lo.y + hi.y) / 2.0, -lo.z)
+        bpy.context.view_layer.update()
+        # bake that offset into children so the root sits at the character's feet
+        offset = Vector(root.location)
+        for o in objs:
+            if o.parent == root:
+                o.location = o.location + Vector((offset.x / root.scale.x, offset.y / root.scale.y, offset.z / root.scale.z))
+        root.location = (0.0, 0.0, 0.0)
+
+    pos = op.get("initial_position", [0.0, 0.0, 0.0])
+    rot = op.get("initial_rotation", [0.0, 0.0, 0.0])
+    root.location = tuple(pos)
+    root.rotation_euler = tuple(rot)
+
+    face_meshes = [
+        o for o in objs
+        if o.type == "MESH" and o.data.shape_keys is not None and len(o.data.shape_keys.key_blocks) > 1
+    ]
+    bone_map = humanoid.resolve_bone_map(rig, model.get("bone_map") or {}) if rig else {}
+    profile = model.get("rig_profile", "auto")
+    if profile == "auto" and rig is not None:
+        profile = humanoid.detect_rig_profile(rig)
+
+    for o in objs:
+        if o.type == "MESH":
+            o.visible_shadow = True
+    _register(registry, cid, root, rig, face_meshes, bone_map, profile)
+    print(f"[sceneforge] imported character {cid}: rig={profile} bones={len(bone_map)} face_meshes={len(face_meshes)}")
+    return root
+
+
 def create_character(op: dict, registry: dict):
+    if op.get("model"):
+        return import_character_model(op, registry)
     cid = op["character_id"]
     scale = float(op.get("scale", 1.0))
     build = float(op.get("build_factor", 1.0))
@@ -184,8 +267,10 @@ def create_character(op: dict, registry: dict):
     _add_part(f"{cid}_shin_L", "cylinder", wp(-0.12 * s, 0, 0.24 * s), (0.10 * s, 0.10 * s, 0.44 * s), mat=accent_mat, parent_armature=arm, bone_name="shin_L")
     _add_part(f"{cid}_leg_R", "cylinder", wp(0.11 * s, 0, 0.67 * s), (0.13 * s, 0.13 * s, 0.44 * s), mat=outfit_mat, parent_armature=arm, bone_name="leg_R")
     _add_part(f"{cid}_shin_R", "cylinder", wp(0.12 * s, 0, 0.24 * s), (0.10 * s, 0.10 * s, 0.44 * s), mat=accent_mat, parent_armature=arm, bone_name="shin_R")
+    mouth = _add_part(f"{cid}_mouth", "sphere", wp(0, -0.112 * s, 1.515 * s), (0.05 * s, 0.012 * s, 0.012 * s), mat=pupil_mat, parent_armature=arm, bone_name="head")
 
-    registry["characters"][cid] = arm
+    _register(registry, cid, arm, arm, [], humanoid.resolve_bone_map(arm), "sceneforge_procedural")
+    registry.setdefault("mouth_objects", {})[cid] = mouth
     return arm
 
 
@@ -218,11 +303,32 @@ def _build_colossus_creature(cid, pos, rot, scale, build, skin_mat, outfit_mat, 
     _add_part(f"{cid}_leg_L", "cylinder", wp(-0.30 * s, 0, 0.45 * s), (0.34 * s, 0.34 * s, 0.85 * s), mat=skin_mat, parent_armature=arm, bone_name="leg_L")
     _add_part(f"{cid}_leg_R", "cylinder", wp(0.30 * s, 0, 0.45 * s), (0.34 * s, 0.34 * s, 0.85 * s), mat=skin_mat, parent_armature=arm, bone_name="leg_R")
 
-    registry["characters"][cid] = arm
+    bone_map = {"hips": "root", "spine": "spine", "chest": "spine", "head": "head",
+                "upper_arm_L": "arm_L", "upper_arm_R": "arm_R", "thigh_L": "leg_L", "thigh_R": "leg_R"}
+    _register(registry, cid, arm, arm, [], bone_map, "sceneforge_creature")
     return arm
 
 
+def _attach_model_prop(op: dict, registry: dict):
+    pid = op["prop_id"]
+    model = op["model"]
+    path = assets_runtime.resolve(model["asset_id"], model.get("entry"))
+    coll, objs = assets_runtime.import_model(path, f"PROP_{pid}")
+    holder = bpy.data.objects.new(f"PROP_{pid}", None)
+    coll.objects.link(holder)
+    for o in objs:
+        if o.parent is None:
+            o.parent = holder
+    sc = float(op.get("scale", 1.0))
+    holder.scale = (sc, sc, sc)
+    holder.location = tuple(op.get("position", [0.0, 0.0, 0.0]))
+    _parent_prop_if_requested(holder, op, registry)
+    return holder
+
+
 def attach_prop(op: dict, registry: dict):
+    if op.get("model"):
+        return _attach_model_prop(op, registry)
     pid = op["prop_id"]
     kind = op.get("kind", "prop").lower()
     scale = float(op.get("scale", 1.0))
@@ -252,10 +358,15 @@ def attach_prop(op: dict, registry: dict):
 
 def _parent_prop_if_requested(obj, op: dict, registry: dict):
     target_cid = op.get("attach_to_character")
-    if target_cid and target_cid in registry["characters"]:
-        arm = registry["characters"][target_cid]
-        bone_name = "forearm_R" if "forearm_R" in arm.pose.bones else "spine"
-        obj.parent = arm
+    if not target_cid or target_cid not in registry["characters"]:
+        return
+    rig = registry.get("rigs", {}).get(target_cid)
+    bmap = registry.get("bone_maps", {}).get(target_cid, {})
+    bone_name = bmap.get("hand_R") or bmap.get("forearm_R") or bmap.get("chest") or bmap.get("spine")
+    if rig is not None and bone_name:
+        obj.parent = rig
         obj.parent_type = "BONE"
         obj.parent_bone = bone_name
-        obj.location = (0.0, -0.15, 0.05)
+        obj.location = (0.0, 0.0, 0.0) if op.get("model") else (0.0, -0.15, 0.05)
+    else:
+        obj.parent = registry["characters"][target_cid]

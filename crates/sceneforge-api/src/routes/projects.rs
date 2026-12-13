@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 use sceneforge_core::{
     project::{ExecutionMode, ProductionStage, ProductionStatus, ProjectRecord, StoryboardRecord},
-    scene_ir::{ProductionDimension, RenderProfile, SceneIR, ShotSpecIR},
+    scene_ir::{ProductionDimension, RenderProfile, SceneIR, ShotSpecIR, VideoFormat},
     SceneForgeError,
 };
 use sceneforge_mcp::engine::{CreateProductionParams, ProductionOutcome};
@@ -21,6 +21,9 @@ pub struct CreateProjectBody {
     pub execution_mode: Option<ExecutionMode>,
     pub duration_seconds: Option<u32>,
     pub render_profile: Option<RenderProfile>,
+    /// landscape (16:9 YouTube) | portrait (9:16 Shorts)
+    #[serde(default)]
+    pub video_format: Option<VideoFormat>,
     pub dimension: Option<ProductionDimension>,
     pub scene_ir: Option<SceneIR>,
     pub auto_submit_render: Option<bool>,
@@ -74,11 +77,25 @@ pub async fn create_project(
             duration_seconds: body.duration_seconds,
             render_profile: body.render_profile,
             dimension: body.dimension,
+            video_format: body.video_format,
             scene_ir: body.scene_ir,
             auto_submit_render: body.auto_submit_render,
         })
         .await?;
     Ok(Json(out))
+}
+
+#[derive(Deserialize)]
+pub struct VideoFormatBody {
+    pub video_format: VideoFormat,
+}
+
+pub async fn set_video_format(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<VideoFormatBody>,
+) -> ApiResult<Json<SceneIR>> {
+    Ok(Json(state.engine.set_video_format(&id, body.video_format).await?))
 }
 
 pub async fn list_projects(State(state): State<AppState>) -> ApiResult<Json<Vec<ProjectRecord>>> {

@@ -283,6 +283,25 @@ async fn upload_outputs(
         }
     }
 
+    // Upload the geometric scene QA report produced inside Blender (best effort).
+    if let Some(dir) = blend_path.parent() {
+        let qa_path = dir.join("qa_scene.json");
+        if let Ok(raw) = tokio::fs::read(&qa_path).await {
+            if let Ok(report) = serde_json::from_slice::<serde_json::Value>(&raw) {
+                let qa_url = format!("{base_url}/api/v1/workers/jobs/{job_id}/qa");
+                match auth_post(client, &qa_url, worker_id, worker_token)
+                    .json(&report)
+                    .send()
+                    .await
+                {
+                    Ok(r) if r.status().is_success() => {}
+                    Ok(r) => tracing::warn!(status = %r.status(), "QA report rejected"),
+                    Err(e) => tracing::warn!(error = %e, "QA report upload failed"),
+                }
+            }
+        }
+    }
+
     let complete_url = format!("{base_url}/api/v1/workers/jobs/{job_id}/complete");
     let comp = auth_post(client, &complete_url, worker_id, worker_token)
         .send()

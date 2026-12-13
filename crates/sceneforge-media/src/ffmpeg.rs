@@ -224,3 +224,96 @@ pub async fn probe_media(ffprobe_bin: &str, path: &Path) -> Result<MediaProbeRes
         has_audio,
     })
 }
+
+/// One input of a multi-track mix.
+#[derive(Debug, Clone)]
+pub struct MixInput {
+    pub path: std::path::PathBuf,
+    pub start_sec: f64,
+    pub volume: f32,
+    /// Duck this (music) track under dialogue.
+    pub is_music: bool,
+}
+
+impl FfmpegRunner {
+    /// Mix music + dialogue + SFX into one 48 kHz stereo WAV with offsets,
+    /// per-track gain, sidechain ducking of music under dialogue and a
+    /// loudness-normalised master (EBU R128, -16 LUFS).
+    pub async fn mix_audio(
+        &self,
+        inputs: &[MixInput],
+        duration_sec: f64,
+        out_wav: &Path,
+    ) -> Result<(), SceneForgeError> {
+        if inputs.is_empty() {
+            return Err(SceneForgeError::Media("mix_audio: no inputs".into()));
+        }
+        let _permit = self
+            .limiter
+            .acquire()
+            .await
+            .map_err(|e| SceneForgeError::Internal(e.to_string()))?;
+        let mut cmd = Command::new(&self.ffmpeg_bin);
+        cmd.arg("-y");
+        for i in inputs {
+            cmd.arg("-i").arg(&i.path);
+        }
+        let mut filters = Vec::new();
+        let mut music = Vec::new();
+        let mut voices = Vec::new();
+        for (idx, i) in inputs.iter().enumerate() {
+            let delay_ms = (i.start_sec.max(0.0) * 1000.0).round() as u64;
+            let label = format!("t{idx}");
+            filters.push(format!(
+                "[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={delay_ms}|{delay_ms},volume={:.3}[{label}]",
+                i.volume.clamp(0.0, 4.0)
+            ));
+            if i.is_music { music.push(label) } else { voices.push(label) }
+        }
+        let mix_label = |labels: &[String], out: &str, filters: &mut Vec<String>| {
+            if labels.len() == 1 {
+                filters.push(format!("[{}]anull[{out}]", labels[0]));
+            } else {
+                let ins: String = labels.iter().map(|l| format!("[{l}]")).collect();
+                filters.push(format!("{ins}amix=inputs={}:duration=longest:normalize=0[{out}]", labels.len()));
+            }
+        };
+        let final_label = match (music.is_empty(), voices.is_empty()) {
+            (false, false) => {
+                mix_label(&music, "mus", &mut filters);
+                mix_label(&voices, "vox", &mut filters);
+                filters.push("[vox]asplit=2[vox1][vox2]".into());
+                filters.push("[mus][vox1]sidechaincompress=threshold=0.04:ratio=6:attack=20:release=400[duck]".into());
+                filters.push("[duck][vox2]amix=inputs=2:duration=longest:normalize=0[pre]".into());
+                "pre"
+            }
+            (false, true) => { mix_label(&music, "pre", &mut filters); "pre" }
+            _ => { mix_label(&voices, "pre", &mut filters); "pre" }
+        };
+        filters.push(format!(
+            "[{final_label}]apad,atrim=0:{duration_sec:.3},loudnorm=I=-16:TP=-1.5:LRA=11[out]"
+        ));
+        cmd.arg("-filter_complex")
+            .arg(filters.join(";"))
+            .arg("-map")
+            .arg("[out]")
+            .arg("-ar")
+            .arg("48000")
+            .arg("-c:a")
+            .arg("pcm_s16le")
+            .arg(out_wav)
+            .kill_on_drop(true);
+        let out = tokio::time::timeout(std::time::Duration::from_secs(600), cmd.output())
+            .await
+            .map_err(|_| SceneForgeError::Media("ffmpeg audio mix timed out".into()))?
+            .map_err(|e| SceneForgeError::Media(format!("spawn ffmpeg: {e}")))?;
+        if !out.status.success() {
+            return Err(SceneForgeError::Media(format!(
+                "ffmpeg audio mix failed: {}",
+                String::from_utf8_lossy(&out.stderr).chars().rev().take(1200).collect::<String>().chars().rev().collect::<String>()
+            )));
+        }
+        Ok(())
+    }
+}
+

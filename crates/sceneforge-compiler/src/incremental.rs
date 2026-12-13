@@ -150,7 +150,7 @@ mod tests {
                     initial_rotation: [0.0, 0.0, 0.0],
                 },
             ],
-            environments: vec![EnvironmentSpecIR { set_pieces: Default::default(), ground_material: Default::default(), hdri: Default::default(), scatter: Default::default(),
+            environments: vec![EnvironmentSpecIR { scene_model: Default::default(), set_pieces: Default::default(), ground_material: Default::default(), hdri: Default::default(), scatter: Default::default(),
                 id: "forest".into(),
                 name: "Ancient Forest".into(),
                 category: "natural".into(),

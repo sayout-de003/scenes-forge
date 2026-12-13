@@ -44,6 +44,8 @@ pub enum RendererOperation {
         scatter: Vec<crate::scene_ir::ScatterIR>,
         #[serde(default)]
         set_pieces: Vec<crate::scene_ir::PlacedModelIR>,
+        #[serde(default)]
+        scene_model: Option<crate::scene_ir::ModelRefIR>,
     },
     CreateCharacter {
         character_id: String,

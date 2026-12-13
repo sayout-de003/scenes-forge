@@ -179,24 +179,31 @@ def setup_2d_camera(camera_op: dict | None, sky_color=None):
     f0 = int(op.get("frame_start", scene.frame_start))
     f1 = max(f0 + 1, int(op.get("frame_end", scene.frame_end)))
 
+    # ortho_scale spans the frame's long side. Landscape: 10 wide x 5.625 tall.
+    # Portrait (9:16): 7.2 tall x 4.05 wide, bottom edge kept at ground level.
+    portrait = scene.render.resolution_y > scene.render.resolution_x
+    base_s = 7.2 if portrait else FRAME_WIDTH
+    base_z = 3.6 if portrait else FRAME_CENTER_Z
+    pan = 0.6 if portrait else 1.0
     x0 = x1 = 0.0
-    z0 = z1 = FRAME_CENTER_Z
-    s0 = s1 = FRAME_WIDTH
+    z0 = z1 = base_z
+    s0 = s1 = base_s
     if "dolly_in" in movement or "zoom_in" in movement or "push" in movement:
-        s1 = FRAME_WIDTH * 0.8
-        z1 = FRAME_CENTER_Z - 0.35
+        s1 = base_s * 0.8
+        z1 = base_z - 0.35
     elif "dolly_out" in movement or "zoom_out" in movement or "pull" in movement:
-        s0 = FRAME_WIDTH * 0.8
-        z0 = FRAME_CENTER_Z - 0.35
+        s0 = base_s * 0.8
+        z0 = base_z - 0.35
     elif "pan_left" in movement:
-        x0, x1 = 1.0, -1.0
+        x0, x1 = pan, -pan
     elif "pan" in movement or "track" in movement or "orbit" in movement or "follow" in movement:
-        x0, x1 = -1.0, 1.0
+        x0, x1 = -pan, pan
     elif "crane" in movement or "tilt_up" in movement:
-        z0, z1 = FRAME_CENTER_Z - 0.4, FRAME_CENTER_Z + 0.3
+        z0, z1 = base_z - 0.4, base_z + 0.3
     elif "tilt_down" in movement:
-        z0, z1 = FRAME_CENTER_Z + 0.3, FRAME_CENTER_Z - 0.4
+        z0, z1 = base_z + 0.3, base_z - 0.4
 
+    cam.sensor_fit = "AUTO"
     for frame, x, z, s in ((f0, x0, z0, s0), (f1, x1, z1, s1)):
         cam_obj.location = (x, -60.0, z)
         cam.ortho_scale = s

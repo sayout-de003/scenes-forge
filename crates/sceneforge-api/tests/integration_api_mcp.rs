@@ -229,6 +229,9 @@ async fn mcp_streamable_http_exposes_tools_resources_and_executes_create_product
     assert!(list_text.contains("render_shot"));
     assert!(list_text.contains("assemble_video"));
     assert!(list_text.contains("retry_failed_frames"));
+    assert!(list_text.contains("assign_character_model"));
+    assert!(list_text.contains("assign_environment_scene"));
+    assert!(list_text.contains("add_audio_track"));
 
     // Call create_production via MCP
     let call_resp = client

@@ -24,4 +24,8 @@ ENV SCENEFORGE_BIND=0.0.0.0:8080
 ENV SCENEFORGE_DATABASE_URL=sqlite:///app/data/sceneforge.db
 ENV SCENEFORGE_STORAGE_ROOT=/app/storage
 ENV SCENEFORGE_FRONTEND_DIST=/app/frontend/dist
+# Optional local voice tools (mount or install into /opt): Piper TTS + Rhubarb Lip Sync
+ENV SCENEFORGE_PIPER_BIN=/opt/piper/piper
+ENV SCENEFORGE_PIPER_VOICES=/opt/piper/voices
+ENV SCENEFORGE_RHUBARB_BIN=/opt/rhubarb/rhubarb
 CMD ["sceneforge-server"]

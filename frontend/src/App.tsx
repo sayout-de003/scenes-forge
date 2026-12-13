@@ -5,6 +5,7 @@ import {
   AssetRecord,
   ProductionStatus,
   ProjectRecord,
+  QaFindingView,
   RenderJobRecord,
   WorkerRecord,
 } from "./api";
@@ -62,8 +63,13 @@ export function App() {
   const [profileInput, setProfileInput] = useState("preview");
   const [modeInput, setModeInput] = useState("autonomous");
   const [dimensionInput, setDimensionInput] = useState("mode3d");
+  const [formatInput, setFormatInput] = useState("landscape");
   const [status, setStatus] = useState<ProductionStatus | null>(null);
   const [sceneIrDraft, setSceneIrDraft] = useState("");
+  const [realismProfile, setRealismProfile] = useState("standard");
+  const [qaFindings, setQaFindings] = useState<QaFindingView[]>([]);
+  const [realismLog, setRealismLog] = useState<string[]>([]);
+  const [busy, setBusy] = useState("");
   const [newCharName, setNewCharName] = useState("");
   const [newCharArch, setNewCharArch] = useState("warrior");
 
@@ -150,6 +156,58 @@ export function App() {
     }
   }
 
+  async function runRealismAction(label: string, fn: () => Promise<string[]>) {
+    if (!activeProject) return;
+    try {
+      setError("");
+      setBusy(label);
+      const lines = await fn();
+      setRealismLog(lines);
+      setNotice(`${label} finished`);
+      await refreshAll(activeProject.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const handleEnhanceRealism = () =>
+    runRealismAction("Enhance realism", async () => {
+      const r = await apiFetch<{ changes: string[]; warnings: string[] }>(
+        `/api/v1/projects/${activeProject!.id}/enhance-realism`,
+        token,
+        { method: "POST", body: JSON.stringify({ render_profile: realismProfile }) }
+      );
+      return [...r.changes, ...r.warnings.map((w) => `⚠ ${w}`)];
+    });
+
+  const handlePrepareDialogue = () =>
+    runRealismAction("Prepare dialogue", async () => {
+      const r = await apiFetch<{ prepared_lines: string[]; warnings: string[] }>(
+        `/api/v1/projects/${activeProject!.id}/dialogue/prepare`,
+        token,
+        { method: "POST", body: JSON.stringify({}) }
+      );
+      return [...r.prepared_lines.map((l) => `voiced ${l}`), ...r.warnings.map((w) => `⚠ ${w}`)];
+    });
+
+  const handleSetFormat = (fmt: string) =>
+    runRealismAction("Change format", async () => {
+      await apiFetch(`/api/v1/projects/${activeProject!.id}/video-format`, token, {
+        method: "POST",
+        body: JSON.stringify({ video_format: fmt }),
+      });
+      return [`format set to ${fmt === "portrait" ? "9:16 vertical (1080×1920)" : "16:9 landscape (1920×1080)"}; re-render to apply`];
+    });
+
+  const handleInspect = () =>
+    runRealismAction("Inspect renders", async () => {
+      const f = await apiFetch<QaFindingView[]>(`/api/v1/projects/${activeProject!.id}/inspect`, token);
+      setQaFindings(f);
+      return [`${f.length} findings`];
+    });
+
   async function handleContinue() {
     if (!activeProject) return;
     try {
@@ -179,6 +237,7 @@ export function App() {
           render_profile: profileInput,
           execution_mode: modeInput,
           dimension: dimensionInput,
+          video_format: formatInput,
           auto_submit_render: autoRender,
         }),
       });
@@ -378,10 +437,11 @@ export function App() {
                 <div className="form-row">
                   <label className="muted">Render Profile</label>
                   <select value={profileInput} onChange={(e) => setProfileInput(e.target.value)}>
-                    <option value="draft">Draft (8 samples)</option>
-                    <option value="preview">Preview (16 samples)</option>
-                    <option value="standard">Standard (32 samples)</option>
-                    <option value="cinematic">Cinematic (64 samples)</option>
+                    <option value="fast_cpu">Fast CPU (480p, 1 min ≈ 20-25 min on CPU)</option>
+                    <option value="draft">Draft (16 samples)</option>
+                    <option value="preview">Preview (64 samples)</option>
+                    <option value="standard">Standard (256 samples, Cycles)</option>
+                    <option value="cinematic">Cinematic (1024 samples, Cycles)</option>
                   </select>
                 </div>
                 <div className="form-row">
@@ -398,6 +458,13 @@ export function App() {
                     <option value="mode3d">3D</option>
                     <option value="mode2d">2D (cutout)</option>
                     <option value="hybrid">2D/3D hybrid</option>
+                  </select>
+                </div>
+                <div className="form-row">
+                  <label className="muted">Video Format</label>
+                  <select value={formatInput} onChange={(e) => setFormatInput(e.target.value)}>
+                    <option value="landscape">YouTube landscape 16:9 (1920×1080)</option>
+                    <option value="portrait">YouTube Shorts vertical 9:16 (1080×1920)</option>
                   </select>
                 </div>
               </div>
@@ -456,6 +523,72 @@ export function App() {
                 Continue Production
               </button>
             </div>
+
+            <div className="row-actions" style={{ marginTop: 10 }}>
+              <span className="muted">
+                Format:{" "}
+                {activeProject.scene_ir &&
+                activeProject.scene_ir.project.resolution[1] > activeProject.scene_ir.project.resolution[0]
+                  ? "Shorts 9:16"
+                  : "Landscape 16:9"}
+              </span>
+              <button className="btn secondary" disabled={!!busy} onClick={() => handleSetFormat("landscape")}>
+                Make 16:9
+              </button>
+              <button className="btn secondary" disabled={!!busy} onClick={() => handleSetFormat("portrait")}>
+                Make 9:16 Shorts
+              </button>
+            </div>
+
+            <h3 style={{ marginTop: 18 }}>Realism &amp; QA</h3>
+            <div className="row-actions" style={{ marginTop: 6, flexWrap: "wrap" }}>
+              <select value={realismProfile} onChange={(e) => setRealismProfile(e.target.value)}>
+                <option value="fast_cpu">Fast CPU (480p, ~1 min video in 20-25 min)</option>
+                <option value="preview">Preview (Eevee)</option>
+                <option value="standard">Standard (Cycles path tracing)</option>
+                <option value="cinematic">Cinematic (Cycles 1024 spp, 4K HDRI)</option>
+              </select>
+              <button className="btn" disabled={!!busy} onClick={handleEnhanceRealism}>
+                {busy === "Enhance realism" ? "Importing assets..." : "Enhance realism (HDRI · PBR · scans)"}
+              </button>
+              <button className="btn secondary" disabled={!!busy} onClick={handlePrepareDialogue}>
+                {busy === "Prepare dialogue" ? "Synthesizing..." : "Voice + lip-sync dialogue"}
+              </button>
+              <button className="btn secondary" disabled={!!busy} onClick={handleInspect}>
+                Inspect renders
+              </button>
+            </div>
+            {realismLog.length > 0 && (
+              <ul className="muted" style={{ marginTop: 8 }}>
+                {realismLog.map((l, i) => (
+                  <li key={i}>{l}</li>
+                ))}
+              </ul>
+            )}
+            {qaFindings.length > 0 && (
+              <table style={{ marginTop: 8 }}>
+                <thead>
+                  <tr>
+                    <th>Shot</th>
+                    <th>Issue</th>
+                    <th>Severity</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {qaFindings.map((f, i) => (
+                    <tr key={i}>
+                      <td>{f.shot_id}</td>
+                      <td>{f.issue}</td>
+                      <td>
+                        <span className="badge">{f.severity}</span>
+                      </td>
+                      <td>{f.details}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         )}
 

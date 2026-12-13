@@ -1,0 +1,222 @@
+{
+  "shot_id": "shot_003",
+  "order_index": 2,
+  "frame_start": 181,
+  "frame_end": 270,
+  "dependency_hash": "071230ef39578431d040d0a3e0d73e4441c515df09774319dd3c94a8a82a23a9",
+  "operations": [
+    {
+      "op": "init_scene",
+      "project_id": "proj_2c78eeaa882d44e78db354912ceae17f",
+      "title": "Ancient Forest Awakening - shot_003",
+      "fps": 24,
+      "resolution": [
+        854,
+        480
+      ],
+      "frame_start": 1,
+      "frame_end": 90,
+      "render_profile": "fast_cpu",
+      "preferred_engine": "BLENDER_EEVEE",
+      "samples": 8,
+      "seed": 2028,
+      "dimension": "mode3d"
+    },
+    {
+      "op": "create_environment",
+      "shot_id": "shot_003",
+      "environment_id": "env_main",
+      "category": "natural",
+      "preset": "ancient_forest",
+      "seed": 108,
+      "terrain_variation": 0.45,
+      "vegetation_density": 0.85,
+      "fog_density": 0.025,
+      "sky_color": [
+        0.1,
+        0.19,
+        0.34,
+        1.0
+      ],
+      "sun_elevation_deg": 18.0,
+      "ground_color": [
+        0.11,
+        0.18,
+        0.09,
+        1.0
+      ],
+      "foliage_color": [
+        0.1,
+        0.3,
+        0.14,
+        1.0
+      ],
+      "hdri": null,
+      "ground_material": null,
+      "scatter": [],
+      "set_pieces": []
+    },
+    {
+      "op": "create_character",
+      "character_id": "warrior_001",
+      "name": "Young Stylized Warrior",
+      "archetype": "warrior",
+      "rig_type": "biped_hero",
+      "height_meters": 1.72,
+      "scale": 1.0,
+      "build_factor": 0.98,
+      "skin_color": [
+        0.76,
+        0.56,
+        0.43,
+        1.0
+      ],
+      "primary_outfit_color": [
+        0.14,
+        0.27,
+        0.46,
+        1.0
+      ],
+      "accent_color": [
+        0.85,
+        0.64,
+        0.22,
+        1.0
+      ],
+      "hair_color": [
+        0.1,
+        0.08,
+        0.07,
+        1.0
+      ],
+      "outfit_style": "tunic_cloak_armguards",
+      "accessories": [
+        "shoulder_cape",
+        "leather_belt"
+      ],
+      "initial_position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "initial_rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "default_expression": "determined",
+      "model": null
+    },
+    {
+      "op": "attach_prop",
+      "prop_id": "sword_001",
+      "name": "Stylized Hero Sword",
+      "kind": "sword",
+      "attach_to_character": "warrior_001",
+      "position": [
+        0.35,
+        0.0,
+        0.95
+      ],
+      "scale": 1.0,
+      "color": [
+        0.72,
+        0.76,
+        0.82,
+        1.0
+      ],
+      "model": null
+    },
+    {
+      "op": "apply_animation",
+      "shot_id": "shot_003",
+      "character_id": "warrior_001",
+      "action": "raise_arms_wonder",
+      "expression": "awe",
+      "frame_start": 1,
+      "frame_end": 90,
+      "start_position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "end_position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "facing_deg": 15.0,
+      "intensity": 1.0,
+      "loop_motion": false,
+      "motion": null
+    },
+    {
+      "op": "apply_facial",
+      "shot_id": "shot_003",
+      "character_id": "warrior_001",
+      "expressions": [
+        [
+          1,
+          "awe"
+        ]
+      ],
+      "mouth_cues": [],
+      "blink_seed": 18878,
+      "frame_start": 1,
+      "frame_end": 90
+    },
+    {
+      "op": "setup_lighting",
+      "shot_id": "shot_003",
+      "preset": "dramatic_backlighting",
+      "key_energy": 5.0,
+      "key_color": null,
+      "volumetric_fog": false,
+      "frame_start": 1,
+      "frame_end": 90
+    },
+    {
+      "op": "setup_camera",
+      "shot_id": "shot_003",
+      "camera_type": "close_up",
+      "movement": "orbit",
+      "position": [
+        0.85,
+        -2.5,
+        1.6
+      ],
+      "target": [
+        0.0,
+        0.0,
+        1.5
+      ],
+      "focal_length_mm": 55.0,
+      "aperture_fstop": 2.0,
+      "focus_target": "warrior_001",
+      "depth_of_field": true,
+      "camera_shake": 0.0,
+      "frame_start": 1,
+      "frame_end": 90
+    },
+    {
+      "op": "create_vfx",
+      "shot_id": "shot_003",
+      "effect_type": "magic_particles",
+      "target_character": "warrior_001",
+      "position": [
+        0.0,
+        0.0,
+        1.5
+      ],
+      "intensity": 1.5,
+      "color": [
+        0.45,
+        0.92,
+        1.0,
+        1.0
+      ],
+      "frame_start": 1,
+      "frame_end": 90
+    }
+  ]
+}

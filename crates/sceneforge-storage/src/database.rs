@@ -824,7 +824,8 @@ impl Database {
         .await
         .map_err(db_err)?;
 
-        for frame_num in job.frame_start..=job.frame_end {
+        let step = if job.render_profile.eq_ignore_ascii_case("fast_cpu") { 2 } else { 1 };
+        for frame_num in (job.frame_start..=job.frame_end).step_by(step) {
             let fid = format!("{}::f{frame_num:05}", job.id);
             sqlx::query(
                 "INSERT INTO render_frames (id, job_id, project_id, shot_id, frame_number, status, attempt, updated_at)

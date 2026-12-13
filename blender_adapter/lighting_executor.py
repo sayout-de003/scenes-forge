@@ -19,10 +19,41 @@ def _add_light(name: str, ltype: str, location, rotation, energy: float, color=(
     return lobj
 
 
-def setup_lighting(op: dict):
+def _add_world_volume(density: float, registry: dict | None = None):
+    """Physically based atmospheric scattering (god rays through foliage)."""
+    world = bpy.context.scene.world
+    if registry is not None and registry.get("profile") == "fast_cpu":
+        return
+    if world is None or density <= 0.0:
+        return
+    nt = world.node_tree
+    out = next((n for n in nt.nodes if n.type == "OUTPUT_WORLD"), None)
+    if out is None:
+        return
+    vol = nt.nodes.new("ShaderNodeVolumePrincipled")
+    vol.inputs["Density"].default_value = density
+    vol.inputs["Anisotropy"].default_value = 0.55
+    vol.inputs["Color"].default_value = (0.92, 0.95, 1.0, 1.0)
+    nt.links.new(vol.outputs["Volume"], out.inputs["Volume"])
+
+
+def setup_lighting(op: dict, registry: dict | None = None):
+    registry = registry if registry is not None else {}
     preset = op.get("preset", "cinematic_key_fill_rim").lower()
     key_energy = float(op.get("key_energy", 5.0))
     key_color = op.get("key_color")
+
+    if registry.get("hdri_world"):
+        # Image-based lighting from the HDRI carries the scene; add a matched
+        # sun for crisp shadows plus a soft character key and rim.
+        warm = "golden" in preset or "sunset" in preset
+        sun_col = key_color or ((1.0, 0.82, 0.6) if warm else (1.0, 0.97, 0.92))
+        _add_light("Key_Sun", "SUN", (6, -4, 8), (math.radians(55 if not warm else 72), 0, math.radians(-35)), key_energy * 0.6, sun_col)
+        _add_light("Char_Key", "AREA", (2.4, -3.0, 2.6), (math.radians(62), 0, math.radians(-38)), 60.0, (1.0, 0.95, 0.88), size=2.5)
+        _add_light("Char_Rim", "AREA", (-0.8, 3.5, 3.0), (math.radians(-58), 0, math.radians(170)), 90.0, sun_col, size=2.0)
+        if op.get("volumetric_fog"):
+            _add_world_volume(max(0.004, 0.02 * registry.get("fog_density", 0.3)), registry)
+        return
 
     # Configure World background
     world = bpy.context.scene.world
@@ -59,3 +90,7 @@ def setup_lighting(op: dict):
         _add_light("Hero_Key_Area", "AREA", (2.8, -3.2, 3.0), (math.radians(60), 0, math.radians(-38)), 110.0, (1.0, 0.92, 0.80), size=3.0)
         _add_light("Mystic_Fill", "AREA", (-3.5, -2.8, 2.2), (math.radians(72), 0, math.radians(42)), 55.0, (0.38, 0.72, 0.95), size=4.0)
         _add_light("Forest_Rim", "AREA", (0.0, 5.2, 3.8), (math.radians(-58), 0, math.radians(180)), 140.0, (0.45, 0.92, 0.88), size=4.5)
+
+    if op.get("volumetric_fog"):
+        if world.node_tree:
+            _add_world_volume(max(0.004, 0.02 * registry.get("fog_density", 0.3)), registry)

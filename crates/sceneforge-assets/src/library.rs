@@ -116,7 +116,7 @@ pub fn builtin_character_presets() -> Vec<CharacterSpecIR> {
 /// Curated environment presets (PRD Section 11).
 pub fn builtin_environment_presets() -> Vec<EnvironmentSpecIR> {
     vec![
-        EnvironmentSpecIR { set_pieces: Default::default(), ground_material: Default::default(), hdri: Default::default(), scatter: Default::default(),
+        EnvironmentSpecIR { scene_model: Default::default(), set_pieces: Default::default(), ground_material: Default::default(), hdri: Default::default(), scatter: Default::default(),
             id: "ancient_forest".into(),
             name: "Ancient Mystical Forest".into(),
             category: "natural".into(),
@@ -132,7 +132,7 @@ pub fn builtin_environment_presets() -> Vec<EnvironmentSpecIR> {
             ground_color: Some([0.11, 0.18, 0.09, 1.0]),
             foliage_color: Some([0.10, 0.30, 0.14, 1.0]),
         },
-        EnvironmentSpecIR { set_pieces: Default::default(), ground_material: Default::default(), hdri: Default::default(), scatter: Default::default(),
+        EnvironmentSpecIR { scene_model: Default::default(), set_pieces: Default::default(), ground_material: Default::default(), hdri: Default::default(), scatter: Default::default(),
             id: "vrindavan_forest".into(),
             name: "Vrindavan Sacred Grove".into(),
             category: "fantasy".into(),
@@ -148,7 +148,7 @@ pub fn builtin_environment_presets() -> Vec<EnvironmentSpecIR> {
             ground_color: Some([0.16, 0.32, 0.12, 1.0]),
             foliage_color: Some([0.16, 0.44, 0.18, 1.0]),
         },
-        EnvironmentSpecIR { set_pieces: Default::default(), ground_material: Default::default(), hdri: Default::default(), scatter: Default::default(),
+        EnvironmentSpecIR { scene_model: Default::default(), set_pieces: Default::default(), ground_material: Default::default(), hdri: Default::default(), scatter: Default::default(),
             id: "temple_courtyard".into(),
             name: "Ancient Stone Temple".into(),
             category: "architectural".into(),

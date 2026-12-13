@@ -1,0 +1,23 @@
+{
+  "audit_events_count": 33,
+  "blend_projects": [
+    "projects/proj_2c78eeaa882d44e78db354912ceae17f/shots/shot_001.blend",
+    "projects/proj_2c78eeaa882d44e78db354912ceae17f/shots/shot_002.blend",
+    "projects/proj_2c78eeaa882d44e78db354912ceae17f/shots/shot_003.blend",
+    "projects/proj_2c78eeaa882d44e78db354912ceae17f/shots/shot_004.blend"
+  ],
+  "duration_sec": 15.0,
+  "fps": 24,
+  "frame_count": 360,
+  "generated_at": "2026-12-13T06:55:12.463177Z",
+  "project_id": "proj_2c78eeaa882d44e78db354912ceae17f",
+  "provenance": {
+    "controller": "external_ai_mcp",
+    "creative_prompt": "Create a stylized young warrior standing in an ancient forest. The camera slowly moves towards the warrior. The warrior looks towards the sky as magical glowing particles appear around them. A giant mythical creature emerges in the background.",
+    "license_summary": "CC0-1.0 procedural assets"
+  },
+  "scene_ir_path": "projects/proj_2c78eeaa882d44e78db354912ceae17f/exports/scene_ir.json",
+  "title": "Ancient Forest Awakening",
+  "video_artifact_id": "art_691633653c20465d98bcd1b777fda8a8",
+  "video_path": "projects/proj_2c78eeaa882d44e78db354912ceae17f/exports/final_production.mp4"
+}

@@ -44,6 +44,69 @@ SceneForge is a lightweight, self-hostable AI-controlled 2D & 3D animation produ
 - **Streaming uploads**: `.blend` uploads stream to disk on both worker and server, and zstd/gzip-compressed `.blend` files (Blender 5.x default) are accepted.
 - **JSON Schemas**: `sceneforge-server --export-schemas schemas` writes `sceneir`, `compiled_scene`, `validation_report`, `production_status` and `qa_finding` schemas (pre-generated in `schemas/`).
 
+## Photoreal production (v2.1 realism pass)
+
+Hollywood-grade output comes from **professional assets + physically based rendering**. SceneForge automates both; the procedural primitives remain only as a fallback.
+
+| Area | What SceneForge does |
+|------|----------------------|
+| **Assets** | Content-addressed, SHA-256-verified bundles under `storage/assets/bundles/<id>/`. Workers download and cache them automatically (`--asset-cache`) through an authenticated endpoint that serves only manifest-listed files. |
+| **Poly Haven (CC0)** | `search_polyhaven_assets` / `import_polyhaven_asset` for HDRIs, PBR texture sets (diffuse, roughness, normal, displacement, AO) and scanned models. |
+| **Any source** | `import_asset_from_url` (a licence declaration is mandatory) or `import_uploaded_asset_files` (files copied into `storage/uploads/`). Formats: GLB/glTF/FBX/BLEND/OBJ/USD, HDR/EXR, PNG/JPG, WAV/MP3/OGG/FLAC. |
+| **Characters** | `assign_character_model` swaps a stand-in for a rigged model (Mixamo, Ready Player Me, Character Creator, MPFB, VRoid, Rigify, Unreal). Bones are auto-mapped to canonical humanoid roles; the model is height-normalised and grounded; props attach to the mapped hand bone. |
+| **Animation** | A procedural motion library authored in armature space plays correctly on any mapped rig. Motion-capture clips (`ShotAnimationIR.motion`) play via the NLA when rigs match, or are retargeted with world-space constraints and baked. |
+| **Faces & lip-sync** | `apply_facial` drives ARKit-52 blendshapes or Oculus visemes (jaw-bone fallback): expressions with blends, seeded natural blinks and frame-accurate Rhubarb visemes. |
+| **Voice** | `add_dialogue` + `prepare_dialogue`: local **Piper** neural TTS (or a recorded WAV asset), **Rhubarb Lip Sync** cues (amplitude fallback), automatic subtitles, and 2D mouths regenerated from the cues. |
+| **Mix** | All music, SFX and dialogue tracks are placed at their offsets. Music ducks under dialogue (sidechain compression) and the master is loudness-normalised to -16 LUFS. |
+| **Environments** | HDRI image-based lighting with rotation, a PBR-textured displaced terrain, seeded collection-instanced scatter that keeps the hero mark and camera corridor clear, placed set pieces, and HDRI-aware lighting with volumetric atmosphere. `enhance_production_realism` picks and imports all of this per environment automatically. |
+| **VFX** | Mantaflow gas simulation for fire, smoke, explosions, torches and campfires (blackbody volumes, flickering fire light), baked per shot. Also: particle magic with vortex/turbulence, sparks, embers, refractive rain, snow, dust and fireflies, splashes, ground-hugging volumetric fog, branching lightning with flashes, fresnel energy shields and beams, and rigid-body destruction. Quality scales with the profile. |
+| **Rendering** | Draft/preview use Eevee with ray tracing. Standard/cinematic use Cycles path tracing (256/1024 spp) with adaptive sampling, OpenImageDenoise/OptiX, light tree, motion blur, AgX grading, and a compositor adding bloom and lens dispersion. GPU backends (OptiX/CUDA/HIP/Metal/oneAPI) are auto-detected; use `--cpu-only` / `SCENEFORGE_CPU_ONLY=1` on GPU-less machines. |
+| **Measured QA** | `inspect_render` decodes stored frames and reports black, under/over-exposed, flat or flickering shots. It also returns in-Blender geometric checks: subject out of frame, too small, occluded, below ground, or camera inside a mesh. Each finding includes a suggested SceneIR fix. |
+
+### Video format: YouTube 16:9 or Shorts 9:16
+
+Choose at creation (`"video_format": "landscape"` or `"portrait"`; aliases `youtube`/`16:9`, `shorts`/`9:16`), or switch later with the `set_video_format` tool, `POST /api/v1/projects/{id}/video-format` or the web app buttons.
+
+| Format | Resolution | Fast CPU |
+|--------|-----------|----------|
+| `landscape` | 1920×1080 | 854×480 |
+| `portrait` | 1080×1920 | 480×854 |
+
+Portrait reframes automatically. 3D cameras switch to a vertical field of view and re-centre or pull back so the whole cast fits the narrow frame. The 2D camera, background height and cast spacing switch to vertical layouts. Switching format re-renders every shot.
+
+### Fast CPU profile (`render_profile: "fast_cpu"`)
+
+Built for GPU-less servers. **Target: a 1-minute video in about 20–25 minutes on a 4–8 core CPU.**
+
+- Renders every 2nd frame of the 24 fps timeline. Assembly holds each frame twice, so timing, audio and lip-sync stay exact (motion looks like animation "on twos").
+- Output is at most 480p, at 8 samples with OpenImageDenoise. Cycles uses 2 light bounces, caps textures at 1k, keeps scene data loaded between frames (persistent data), and skips the compositor.
+- Fire, smoke and explosions become simulation-free embers, sparks and flickering lights. Volumetric fog is skipped, and scatter density drops to about 40%.
+- Workers log per-frame time and ETA (`[sceneforge] frame N … avg … eta …`), so you can check the real speed of your machine.
+
+Heavier scenes (many characters, dense forests, imported 4k assets) will be slower. Use the ETA log to see the actual speed.
+
+### Optional voice tools (server)
+
+```bash
+# Piper TTS: https://github.com/rhasspy/piper (binary + .onnx voices)
+export SCENEFORGE_PIPER_BIN=/opt/piper/piper
+export SCENEFORGE_PIPER_VOICES=/opt/piper/voices   # en_US-lessac-high.onnx + .onnx.json, ...
+# Rhubarb Lip Sync: https://github.com/DanielSWolf/rhubarb-lip-sync
+export SCENEFORGE_RHUBARB_BIN=/opt/rhubarb/rhubarb
+```
+Both run locally on the CPU (no API keys), one at a time, with a 3-minute timeout. `get_voice_tools_status` reports what is installed.
+
+### Recommended photoreal workflow (Claude Code)
+
+1. `create_production` with `render_profile: "preview"` to block the film quickly.
+2. `enhance_production_realism` with `render_profile: "standard"` (or `"cinematic"` for final).
+3. Import rigged characters and call `assign_character_model`. Optionally add mocap clips via `generate_animation.motion`.
+4. `add_dialogue`, then `prepare_dialogue`.
+5. `render_shot` / `continue_production`, then `inspect_render`. Apply the suggested fixes with `revise_production` and re-render only the affected shots.
+6. `export_production`.
+
+> **Hardware:** Cycles at 1080p and 256–1024 spp needs a GPU worker for practical turnaround (minutes per frame on CPU). Run the worker on any GPU machine or a rented cloud GPU; the 8 GB VPS only coordinates.
+
 ## End-to-end MVP run
 
 ```bash
