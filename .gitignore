@@ -1,0 +1,17 @@
+# Rust build artifacts
+/target/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# MCP configuration (may contain local paths or secrets)
+.mcp.json
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/

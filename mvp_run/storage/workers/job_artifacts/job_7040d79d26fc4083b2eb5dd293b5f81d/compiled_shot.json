@@ -1,0 +1,290 @@
+{
+  "shot_id": "shot_004",
+  "order_index": 3,
+  "frame_start": 271,
+  "frame_end": 360,
+  "dependency_hash": "37961871fe80b35964539c02044d7ece769b8e349f9d5f105bed239c977ebbd5",
+  "operations": [
+    {
+      "op": "init_scene",
+      "project_id": "proj_268d0414da4e4bd2a6a696edab93a9ca",
+      "title": "Ancient Forest Awakening - shot_004",
+      "fps": 24,
+      "resolution": [
+        640,
+        360
+      ],
+      "frame_start": 1,
+      "frame_end": 90,
+      "render_profile": "draft",
+      "preferred_engine": "BLENDER_EEVEE",
+      "samples": 8,
+      "seed": 2029,
+      "dimension": "mode3d"
+    },
+    {
+      "op": "create_environment",
+      "shot_id": "shot_004",
+      "environment_id": "env_main",
+      "category": "natural",
+      "preset": "ancient_forest",
+      "seed": 108,
+      "terrain_variation": 0.45,
+      "vegetation_density": 0.85,
+      "fog_density": 0.025,
+      "sky_color": [
+        0.1,
+        0.19,
+        0.34,
+        1.0
+      ],
+      "sun_elevation_deg": 18.0,
+      "ground_color": [
+        0.11,
+        0.18,
+        0.09,
+        1.0
+      ],
+      "foliage_color": [
+        0.1,
+        0.3,
+        0.14,
+        1.0
+      ]
+    },
+    {
+      "op": "create_character",
+      "character_id": "warrior_001",
+      "name": "Young Stylized Warrior",
+      "archetype": "warrior",
+      "rig_type": "biped_hero",
+      "height_meters": 1.72,
+      "scale": 1.0,
+      "build_factor": 0.98,
+      "skin_color": [
+        0.76,
+        0.56,
+        0.43,
+        1.0
+      ],
+      "primary_outfit_color": [
+        0.14,
+        0.27,
+        0.46,
+        1.0
+      ],
+      "accent_color": [
+        0.85,
+        0.64,
+        0.22,
+        1.0
+      ],
+      "hair_color": [
+        0.1,
+        0.08,
+        0.07,
+        1.0
+      ],
+      "outfit_style": "tunic_cloak_armguards",
+      "accessories": [
+        "shoulder_cape",
+        "leather_belt"
+      ],
+      "initial_position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "initial_rotation": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "attach_prop",
+      "prop_id": "sword_001",
+      "name": "Stylized Hero Sword",
+      "kind": "sword",
+      "attach_to_character": "warrior_001",
+      "position": [
+        0.35,
+        0.0,
+        0.95
+      ],
+      "scale": 1.0,
+      "color": [
+        0.72,
+        0.76,
+        0.82,
+        1.0
+      ]
+    },
+    {
+      "op": "create_character",
+      "character_id": "guardian_001",
+      "name": "Ancient Forest Guardian",
+      "archetype": "mythical_creature",
+      "rig_type": "creature_colossus",
+      "height_meters": 4.4,
+      "scale": 2.1,
+      "build_factor": 1.45,
+      "skin_color": [
+        0.2,
+        0.25,
+        0.22,
+        1.0
+      ],
+      "primary_outfit_color": [
+        0.24,
+        0.34,
+        0.25,
+        1.0
+      ],
+      "accent_color": [
+        0.25,
+        0.88,
+        0.95,
+        1.0
+      ],
+      "hair_color": [
+        0.18,
+        0.24,
+        0.16,
+        1.0
+      ],
+      "outfit_style": "moss_stone_antlers",
+      "accessories": [
+        "glowing_runes",
+        "crown_antlers"
+      ],
+      "initial_position": [
+        0.6,
+        11.5,
+        0.0
+      ],
+      "initial_rotation": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "apply_animation",
+      "shot_id": "shot_004",
+      "character_id": "warrior_001",
+      "action": "turn_alert",
+      "expression": "determined",
+      "frame_start": 1,
+      "frame_end": 90,
+      "start_position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "end_position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "facing_deg": 170.0,
+      "intensity": 1.0,
+      "loop_motion": false
+    },
+    {
+      "op": "apply_animation",
+      "shot_id": "shot_004",
+      "character_id": "guardian_001",
+      "action": "emerge_colossus",
+      "expression": "awakened",
+      "frame_start": 1,
+      "frame_end": 90,
+      "start_position": [
+        0.5,
+        13.0,
+        -0.6
+      ],
+      "end_position": [
+        0.5,
+        8.2,
+        0.0
+      ],
+      "facing_deg": 180.0,
+      "intensity": 1.0,
+      "loop_motion": false
+    },
+    {
+      "op": "setup_lighting",
+      "shot_id": "shot_004",
+      "preset": "volumetric_forest",
+      "key_energy": 5.0,
+      "key_color": null,
+      "volumetric_fog": true,
+      "frame_start": 1,
+      "frame_end": 90
+    },
+    {
+      "op": "setup_camera",
+      "shot_id": "shot_004",
+      "camera_type": "over_the_shoulder",
+      "movement": "crane_up",
+      "position": [
+        -1.8,
+        -5.2,
+        1.7
+      ],
+      "target": [
+        0.3,
+        6.0,
+        2.2
+      ],
+      "focal_length_mm": 28.0,
+      "aperture_fstop": 3.2,
+      "focus_target": "guardian_001",
+      "depth_of_field": true,
+      "camera_shake": 0.0,
+      "frame_start": 1,
+      "frame_end": 90
+    },
+    {
+      "op": "create_vfx",
+      "shot_id": "shot_004",
+      "effect_type": "magic_particles",
+      "target_character": "warrior_001",
+      "position": [
+        0.0,
+        0.0,
+        1.5
+      ],
+      "intensity": 1.4,
+      "color": [
+        0.35,
+        0.88,
+        1.0,
+        1.0
+      ],
+      "frame_start": 1,
+      "frame_end": 90
+    },
+    {
+      "op": "create_vfx",
+      "shot_id": "shot_004",
+      "effect_type": "fog",
+      "target_character": null,
+      "position": [
+        0.0,
+        7.0,
+        1.2
+      ],
+      "intensity": 1.1,
+      "color": [
+        0.28,
+        0.55,
+        0.72,
+        1.0
+      ],
+      "frame_start": 1,
+      "frame_end": 90
+    }
+  ]
+}

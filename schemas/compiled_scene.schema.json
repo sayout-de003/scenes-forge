@@ -1,0 +1,835 @@
+{
+  "$defs": {
+    "CompiledShot": {
+      "description": "Compiled shot bundle with deterministic dependency hash for incremental builds.",
+      "properties": {
+        "dependency_hash": {
+          "type": "string"
+        },
+        "frame_end": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "frame_start": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "operations": {
+          "items": {
+            "$ref": "#/$defs/RendererOperation"
+          },
+          "type": "array"
+        },
+        "order_index": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "shot_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "shot_id",
+        "order_index",
+        "frame_start",
+        "frame_end",
+        "dependency_hash",
+        "operations"
+      ],
+      "type": "object"
+    },
+    "RenderProfile": {
+      "description": "Render quality profile (PRD Section 14 & 16.3).",
+      "enum": [
+        "draft",
+        "preview",
+        "standard",
+        "cinematic"
+      ],
+      "type": "string"
+    },
+    "RendererOperation": {
+      "description": "Validated typed operation targeting the renderer adapter (never arbitrary AI Python).",
+      "oneOf": [
+        {
+          "properties": {
+            "dimension": {
+              "type": "string"
+            },
+            "fps": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "frame_end": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "frame_start": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "op": {
+              "const": "init_scene",
+              "type": "string"
+            },
+            "preferred_engine": {
+              "type": "string"
+            },
+            "project_id": {
+              "type": "string"
+            },
+            "render_profile": {
+              "$ref": "#/$defs/RenderProfile"
+            },
+            "resolution": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "samples": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "seed": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "project_id",
+            "title",
+            "fps",
+            "resolution",
+            "frame_start",
+            "frame_end",
+            "render_profile",
+            "preferred_engine",
+            "samples",
+            "seed",
+            "dimension"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "category": {
+              "type": "string"
+            },
+            "environment_id": {
+              "type": "string"
+            },
+            "fog_density": {
+              "format": "float",
+              "type": "number"
+            },
+            "foliage_color": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "ground_color": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "op": {
+              "const": "create_environment",
+              "type": "string"
+            },
+            "preset": {
+              "type": "string"
+            },
+            "seed": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shot_id": {
+              "type": "string"
+            },
+            "sky_color": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            },
+            "sun_elevation_deg": {
+              "format": "float",
+              "type": "number"
+            },
+            "terrain_variation": {
+              "format": "float",
+              "type": "number"
+            },
+            "vegetation_density": {
+              "format": "float",
+              "type": "number"
+            }
+          },
+          "required": [
+            "op",
+            "shot_id",
+            "environment_id",
+            "category",
+            "preset",
+            "seed",
+            "terrain_variation",
+            "vegetation_density",
+            "fog_density",
+            "sky_color",
+            "sun_elevation_deg"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "accent_color": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            },
+            "accessories": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "archetype": {
+              "type": "string"
+            },
+            "build_factor": {
+              "format": "float",
+              "type": "number"
+            },
+            "character_id": {
+              "type": "string"
+            },
+            "hair_color": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            },
+            "height_meters": {
+              "format": "float",
+              "type": "number"
+            },
+            "initial_position": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "initial_rotation": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "name": {
+              "type": "string"
+            },
+            "op": {
+              "const": "create_character",
+              "type": "string"
+            },
+            "outfit_style": {
+              "type": "string"
+            },
+            "primary_outfit_color": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            },
+            "rig_type": {
+              "type": "string"
+            },
+            "scale": {
+              "format": "float",
+              "type": "number"
+            },
+            "skin_color": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            }
+          },
+          "required": [
+            "op",
+            "character_id",
+            "name",
+            "archetype",
+            "rig_type",
+            "height_meters",
+            "scale",
+            "build_factor",
+            "skin_color",
+            "primary_outfit_color",
+            "accent_color",
+            "hair_color",
+            "outfit_style",
+            "accessories",
+            "initial_position",
+            "initial_rotation"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "attach_to_character": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "color": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "kind": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "op": {
+              "const": "attach_prop",
+              "type": "string"
+            },
+            "position": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "prop_id": {
+              "type": "string"
+            },
+            "scale": {
+              "format": "float",
+              "type": "number"
+            }
+          },
+          "required": [
+            "op",
+            "prop_id",
+            "name",
+            "kind",
+            "position",
+            "scale"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "action": {
+              "type": "string"
+            },
+            "character_id": {
+              "type": "string"
+            },
+            "end_position": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "expression": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "facing_deg": {
+              "format": "float",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "frame_end": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "frame_start": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "intensity": {
+              "format": "float",
+              "type": "number"
+            },
+            "loop_motion": {
+              "type": "boolean"
+            },
+            "op": {
+              "const": "apply_animation",
+              "type": "string"
+            },
+            "shot_id": {
+              "type": "string"
+            },
+            "start_position": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "shot_id",
+            "character_id",
+            "action",
+            "frame_start",
+            "frame_end",
+            "intensity",
+            "loop_motion"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "aperture_fstop": {
+              "format": "float",
+              "type": "number"
+            },
+            "camera_shake": {
+              "format": "float",
+              "type": "number"
+            },
+            "camera_type": {
+              "type": "string"
+            },
+            "depth_of_field": {
+              "type": "boolean"
+            },
+            "focal_length_mm": {
+              "format": "float",
+              "type": "number"
+            },
+            "focus_target": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "frame_end": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "frame_start": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "movement": {
+              "type": "string"
+            },
+            "op": {
+              "const": "setup_camera",
+              "type": "string"
+            },
+            "position": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "shot_id": {
+              "type": "string"
+            },
+            "target": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "shot_id",
+            "camera_type",
+            "movement",
+            "focal_length_mm",
+            "aperture_fstop",
+            "depth_of_field",
+            "camera_shake",
+            "frame_start",
+            "frame_end"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "frame_end": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "frame_start": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "key_color": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "key_energy": {
+              "format": "float",
+              "type": "number"
+            },
+            "op": {
+              "const": "setup_lighting",
+              "type": "string"
+            },
+            "preset": {
+              "type": "string"
+            },
+            "shot_id": {
+              "type": "string"
+            },
+            "volumetric_fog": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "op",
+            "shot_id",
+            "preset",
+            "key_energy",
+            "volumetric_fog",
+            "frame_start",
+            "frame_end"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "color": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "effect_type": {
+              "type": "string"
+            },
+            "frame_end": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "frame_start": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "intensity": {
+              "format": "float",
+              "type": "number"
+            },
+            "op": {
+              "const": "create_vfx",
+              "type": "string"
+            },
+            "position": {
+              "items": {
+                "format": "float",
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "shot_id": {
+              "type": "string"
+            },
+            "target_character": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "shot_id",
+            "effect_type",
+            "intensity",
+            "frame_start",
+            "frame_end"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "frame_end": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "frame_start": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "layer_id": {
+              "type": "string"
+            },
+            "op": {
+              "const": "create2d_layer",
+              "type": "string"
+            },
+            "shot_id": {
+              "type": "string"
+            },
+            "strokes": {
+              "items": {
+                "$ref": "#/$defs/Stroke2dIR"
+              },
+              "type": "array"
+            },
+            "style": {
+              "type": "string"
+            },
+            "z_depth": {
+              "format": "float",
+              "type": "number"
+            }
+          },
+          "required": [
+            "op",
+            "shot_id",
+            "layer_id",
+            "style",
+            "z_depth",
+            "strokes",
+            "frame_start",
+            "frame_end"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Stroke2dIR": {
+      "properties": {
+        "color": {
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "line_width": {
+          "format": "float",
+          "type": "number"
+        },
+        "points": {
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "points",
+        "color",
+        "line_width"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Output of compiling a `SceneIR` via `SceneCompiler` / `RendererAdapter`.",
+  "properties": {
+    "compiled_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "compiler_version": {
+      "type": "string"
+    },
+    "fps": {
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "invalidated_shots": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "render_profile": {
+      "$ref": "#/$defs/RenderProfile"
+    },
+    "resolution": {
+      "items": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
+    "reused_shots": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "scene_ir_hash": {
+      "type": "string"
+    },
+    "shots": {
+      "items": {
+        "$ref": "#/$defs/CompiledShot"
+      },
+      "type": "array"
+    },
+    "total_frames": {
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "project_id",
+    "scene_ir_hash",
+    "compiler_version",
+    "compiled_at",
+    "total_frames",
+    "fps",
+    "resolution",
+    "render_profile",
+    "shots",
+    "invalidated_shots",
+    "reused_shots"
+  ],
+  "title": "CompiledScene",
+  "type": "object"
+}

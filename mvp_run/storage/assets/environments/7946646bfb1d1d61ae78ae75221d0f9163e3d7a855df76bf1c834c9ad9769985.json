@@ -1,0 +1,31 @@
+{
+  "id": "vrindavan_forest",
+  "name": "Vrindavan Sacred Grove",
+  "category": "fantasy",
+  "preset": "vrindavan_forest",
+  "seed": 432,
+  "terrain_variation": 0.35,
+  "vegetation_density": 0.9,
+  "atmosphere": {
+    "fog_density": 0.018,
+    "sky_color": [
+      0.85,
+      0.56,
+      0.28,
+      1.0
+    ],
+    "sun_elevation_deg": 14.0
+  },
+  "ground_color": [
+    0.16,
+    0.32,
+    0.12,
+    1.0
+  ],
+  "foliage_color": [
+    0.16,
+    0.44,
+    0.18,
+    1.0
+  ]
+}

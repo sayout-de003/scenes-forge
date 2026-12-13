@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Targeted QA finding (PRD Section 19.4).",
+  "properties": {
+    "details": {
+      "type": "string"
+    },
+    "inspected_frames": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "issue": {
+      "type": "string"
+    },
+    "severity": {
+      "type": "string"
+    },
+    "shot_id": {
+      "type": "string"
+    },
+    "suggested_operation": true
+  },
+  "required": [
+    "shot_id",
+    "issue",
+    "severity",
+    "details",
+    "inspected_frames"
+  ],
+  "title": "QaFinding",
+  "type": "object"
+}

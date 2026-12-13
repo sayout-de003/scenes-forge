@@ -1,0 +1,28 @@
+[package]
+name = "sceneforge-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "sceneforge-mcp"
+path = "src/bin/sceneforge_mcp.rs"
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+clap.workspace = true
+sceneforge-assets = { path = "../sceneforge-assets" }
+sceneforge-compiler = { path = "../sceneforge-compiler" }
+sceneforge-core = { path = "../sceneforge-core" }
+sceneforge-media = { path = "../sceneforge-media" }
+sceneforge-render = { path = "../sceneforge-render" }
+sceneforge-storage = { path = "../sceneforge-storage" }
+rmcp.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true

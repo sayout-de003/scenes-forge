@@ -1,0 +1,1297 @@
+{
+  "$defs": {
+    "ArtDirectionIR": {
+      "properties": {
+        "lighting_language": {
+          "default": "",
+          "type": "string"
+        },
+        "mood": {
+          "default": "",
+          "type": "string"
+        },
+        "palette": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reference_notes": {
+          "default": "",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "AssetReferencesIR": {
+      "properties": {
+        "animations": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "characters": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "environments": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "materials": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "props": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "vfx": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "AtmosphereIR": {
+      "properties": {
+        "fog_density": {
+          "default": 0.019999999552965164,
+          "format": "float",
+          "type": "number"
+        },
+        "sky_color": {
+          "default": [
+            0.18000000715255737,
+            0.30000001192092896,
+            0.47999998927116394,
+            1.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "sun_elevation_deg": {
+          "default": 22.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "AudioTrackIR": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "procedural_mood": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_path": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "start_time_sec": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        },
+        "volume": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "CameraSpecIR": {
+      "description": "Cinematography contract (PRD Section 12).",
+      "properties": {
+        "aperture_fstop": {
+          "default": 2.799999952316284,
+          "format": "float",
+          "type": "number"
+        },
+        "camera_shake": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        },
+        "composition": {
+          "default": "",
+          "type": "string"
+        },
+        "depth_of_field": {
+          "default": false,
+          "type": "boolean"
+        },
+        "focal_length_mm": {
+          "default": 35.0,
+          "format": "float",
+          "type": "number"
+        },
+        "focus_target": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "motion_blur": {
+          "default": false,
+          "type": "boolean"
+        },
+        "movement": {
+          "default": "slow_dolly_in",
+          "type": "string"
+        },
+        "position": {
+          "default": null,
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "target": {
+          "default": null,
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "type": {
+          "default": "medium",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "CharacterAppearanceIR": {
+      "properties": {
+        "accent_color": {
+          "default": [
+            0.8500000238418579,
+            0.6499999761581421,
+            0.2199999988079071,
+            1.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "accessories": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "hair_color": {
+          "default": [
+            0.11999999731779099,
+            0.09000000357627869,
+            0.07999999821186066,
+            1.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "material": {
+          "$ref": "#/$defs/PbrMaterialIR",
+          "default": {
+            "emission_color": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "emission_strength": 0.0,
+            "metallic": 0.0,
+            "roughness": 0.550000011920929,
+            "subsurface_weight": 0.0
+          }
+        },
+        "outfit_style": {
+          "default": "",
+          "type": "string"
+        },
+        "primary_outfit_color": {
+          "default": [
+            0.1599999964237213,
+            0.2800000011920929,
+            0.47999998927116394,
+            1.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "skin_color": {
+          "default": [
+            0.7799999713897705,
+            0.5699999928474426,
+            0.4399999976158142,
+            1.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "CharacterProportionsIR": {
+      "properties": {
+        "build_factor": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        },
+        "height_meters": {
+          "default": 1.75,
+          "format": "float",
+          "type": "number"
+        },
+        "scale": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "CharacterSpecIR": {
+      "description": "Persistent character specification (PRD Section 9).",
+      "properties": {
+        "appearance": {
+          "$ref": "#/$defs/CharacterAppearanceIR",
+          "default": {
+            "accent_color": [
+              0.8500000238418579,
+              0.6499999761581421,
+              0.2199999988079071,
+              1.0
+            ],
+            "accessories": [],
+            "hair_color": [
+              0.11999999731779099,
+              0.09000000357627869,
+              0.07999999821186066,
+              1.0
+            ],
+            "material": {
+              "emission_color": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "emission_strength": 0.0,
+              "metallic": 0.0,
+              "roughness": 0.550000011920929,
+              "subsurface_weight": 0.0
+            },
+            "outfit_style": "stylized_tunic",
+            "primary_outfit_color": [
+              0.1599999964237213,
+              0.2800000011920929,
+              0.47999998927116394,
+              1.0
+            ],
+            "skin_color": [
+              0.7799999713897705,
+              0.5699999928474426,
+              0.4399999976158142,
+              1.0
+            ]
+          }
+        },
+        "archetype": {
+          "default": "humanoid",
+          "type": "string"
+        },
+        "asset_id": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "default_expression": {
+          "default": "",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "initial_position": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "initial_rotation": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "proportions": {
+          "$ref": "#/$defs/CharacterProportionsIR",
+          "default": {
+            "build_factor": 1.0,
+            "height_meters": 1.75,
+            "scale": 1.0
+          }
+        },
+        "rig_type": {
+          "default": "biped_hero",
+          "type": "string"
+        },
+        "version": {
+          "default": 0,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "DependencyRefIR": {
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "target_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "target_id",
+        "kind",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "DetailedLightingIR": {
+      "properties": {
+        "key_color": {
+          "default": null,
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "key_energy": {
+          "default": 5.0,
+          "format": "float",
+          "type": "number"
+        },
+        "maintain_continuity": {
+          "default": false,
+          "type": "boolean"
+        },
+        "preset": {
+          "type": "string"
+        },
+        "volumetric_fog": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "preset"
+      ],
+      "type": "object"
+    },
+    "EnvironmentSpecIR": {
+      "description": "Environment specification (PRD Section 11).",
+      "properties": {
+        "atmosphere": {
+          "$ref": "#/$defs/AtmosphereIR",
+          "default": {
+            "fog_density": 0.019999999552965164,
+            "sky_color": [
+              0.18000000715255737,
+              0.30000001192092896,
+              0.47999998927116394,
+              1.0
+            ],
+            "sun_elevation_deg": 22.0
+          }
+        },
+        "category": {
+          "default": "natural",
+          "type": "string"
+        },
+        "foliage_color": {
+          "default": null,
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "ground_color": {
+          "default": null,
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "preset": {
+          "default": "ancient_forest",
+          "type": "string"
+        },
+        "seed": {
+          "default": 42,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "terrain_variation": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        },
+        "vegetation_density": {
+          "default": 0.699999988079071,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Layer2dSpecIR": {
+      "description": "2D animation layer (PRD Section 15).",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source_path": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "strokes": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Stroke2dIR"
+          },
+          "type": "array"
+        },
+        "style": {
+          "type": "string"
+        },
+        "z_depth": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "style"
+      ],
+      "type": "object"
+    },
+    "LightingSpecIR": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/DetailedLightingIR"
+        }
+      ],
+      "description": "Supports both shorthand preset string (e.g. \"golden_hour_forest\") and full structured config."
+    },
+    "PbrMaterialIR": {
+      "description": "PBR material configuration (PRD Section 13).",
+      "properties": {
+        "emission_color": {
+          "default": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "emission_strength": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        },
+        "metallic": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        },
+        "roughness": {
+          "default": 0.550000011920929,
+          "format": "float",
+          "type": "number"
+        },
+        "subsurface_weight": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "ProductionDimension": {
+      "description": "2D, 3D, or 2D/3D hybrid production mode (PRD Section 15).",
+      "enum": [
+        "mode3d",
+        "mode2d",
+        "hybrid"
+      ],
+      "type": "string"
+    },
+    "ProjectMetaIR": {
+      "properties": {
+        "art_direction": {
+          "$ref": "#/$defs/ArtDirectionIR",
+          "default": {
+            "lighting_language": "",
+            "mood": "",
+            "palette": [],
+            "reference_notes": ""
+          }
+        },
+        "dimension": {
+          "$ref": "#/$defs/ProductionDimension",
+          "default": "mode3d"
+        },
+        "duration_frames": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fps": {
+          "default": 24,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "render_profile": {
+          "$ref": "#/$defs/RenderProfile",
+          "default": "preview"
+        },
+        "resolution": {
+          "default": [
+            1280,
+            720
+          ],
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "seed": {
+          "default": 42,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "style": {
+          "default": "stylized_cinematic_3d",
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "duration_frames"
+      ],
+      "type": "object"
+    },
+    "PropSpecIR": {
+      "properties": {
+        "asset_id": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attach_to_character": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "color": {
+          "default": null,
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "position": {
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "scale": {
+          "default": 0.0,
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "ProvenanceIR": {
+      "properties": {
+        "controller": {
+          "default": "",
+          "type": "string"
+        },
+        "creative_prompt": {
+          "default": "",
+          "type": "string"
+        },
+        "license_summary": {
+          "default": "",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "RenderProfile": {
+      "description": "Render quality profile (PRD Section 14 & 16.3).",
+      "enum": [
+        "draft",
+        "preview",
+        "standard",
+        "cinematic"
+      ],
+      "type": "string"
+    },
+    "RenderSettingsIR": {
+      "properties": {
+        "denoising": {
+          "default": true,
+          "type": "boolean"
+        },
+        "frame_format": {
+          "default": "PNG",
+          "type": "string"
+        },
+        "preferred_engine": {
+          "default": "BLENDER_EEVEE",
+          "type": "string"
+        },
+        "video_codec": {
+          "default": "libx264",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "SceneDefinitionIR": {
+      "properties": {
+        "environment_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "objects": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "shot_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "environment_id"
+      ],
+      "type": "object"
+    },
+    "ShotAnimationIR": {
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "character_id": {
+          "type": "string"
+        },
+        "duration_frames": {
+          "default": null,
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "end_position": {
+          "default": null,
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "expression": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "facing_deg": {
+          "default": null,
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "intensity": {
+          "default": null,
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "loop_motion": {
+          "default": false,
+          "type": "boolean"
+        },
+        "start_frame_offset": {
+          "default": 0,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "start_position": {
+          "default": null,
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "character_id",
+        "action"
+      ],
+      "type": "object"
+    },
+    "ShotSpecIR": {
+      "description": "Shot specification (PRD Section 8.1 & 12.4).",
+      "properties": {
+        "animation": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ShotAnimationIR"
+          },
+          "type": "array"
+        },
+        "camera": {
+          "$ref": "#/$defs/CameraSpecIR"
+        },
+        "characters": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "duration_frames": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layers_2d": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Layer2dSpecIR"
+          },
+          "type": "array"
+        },
+        "lighting": {
+          "$ref": "#/$defs/LightingSpecIR",
+          "default": "cinematic_key_fill_rim"
+        },
+        "purpose": {
+          "default": "",
+          "type": "string"
+        },
+        "subject": {
+          "default": "",
+          "type": "string"
+        },
+        "transition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TransitionSpecIR"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "vfx": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/VfxSpecIR"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "duration_frames",
+        "environment",
+        "camera"
+      ],
+      "type": "object"
+    },
+    "Stroke2dIR": {
+      "properties": {
+        "color": {
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "line_width": {
+          "format": "float",
+          "type": "number"
+        },
+        "points": {
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "points",
+        "color",
+        "line_width"
+      ],
+      "type": "object"
+    },
+    "SubtitleCueIR": {
+      "properties": {
+        "end_sec": {
+          "format": "float",
+          "type": "number"
+        },
+        "index": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "start_sec": {
+          "format": "float",
+          "type": "number"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "start_sec",
+        "end_sec",
+        "text"
+      ],
+      "type": "object"
+    },
+    "TransitionSpecIR": {
+      "properties": {
+        "duration_frames": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "duration_frames"
+      ],
+      "type": "object"
+    },
+    "VfxSpecIR": {
+      "properties": {
+        "color": {
+          "default": null,
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "duration_frames": {
+          "default": null,
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "effect_type": {
+          "type": "string"
+        },
+        "intensity": {
+          "default": 1.0,
+          "format": "float",
+          "type": "number"
+        },
+        "position": {
+          "default": null,
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "start_frame_offset": {
+          "default": 0,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "target_character": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "effect_type"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Top-level SceneIR v1.0 document — the deterministic, renderer-independent production representation.",
+  "properties": {
+    "assets": {
+      "$ref": "#/$defs/AssetReferencesIR",
+      "default": {
+        "animations": [],
+        "characters": [],
+        "environments": [],
+        "materials": [],
+        "props": [],
+        "vfx": []
+      }
+    },
+    "audio": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AudioTrackIR"
+      },
+      "type": "array"
+    },
+    "characters": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CharacterSpecIR"
+      },
+      "type": "array"
+    },
+    "dependencies": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/DependencyRefIR"
+      },
+      "type": "array"
+    },
+    "environments": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/EnvironmentSpecIR"
+      },
+      "type": "array"
+    },
+    "project": {
+      "$ref": "#/$defs/ProjectMetaIR"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "props": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/PropSpecIR"
+      },
+      "type": "array"
+    },
+    "provenance": {
+      "$ref": "#/$defs/ProvenanceIR",
+      "default": {
+        "controller": "",
+        "creative_prompt": "",
+        "license_summary": ""
+      }
+    },
+    "render_settings": {
+      "$ref": "#/$defs/RenderSettingsIR",
+      "default": {
+        "denoising": true,
+        "frame_format": "PNG",
+        "preferred_engine": "BLENDER_EEVEE",
+        "video_codec": "libx264"
+      }
+    },
+    "scenes": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SceneDefinitionIR"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "shots": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ShotSpecIR"
+      },
+      "type": "array"
+    },
+    "subtitles": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SubtitleCueIR"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "project_id",
+    "project"
+  ],
+  "title": "SceneIR",
+  "type": "object"
+}

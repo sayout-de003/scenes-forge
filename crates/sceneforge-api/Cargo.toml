@@ -1,0 +1,35 @@
+[package]
+name = "sceneforge-api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+futures.workspace = true
+hex.workspace = true
+http.workspace = true
+rmcp.workspace = true
+sceneforge-assets = { path = "../sceneforge-assets" }
+sceneforge-compiler = { path = "../sceneforge-compiler" }
+sceneforge-core = { path = "../sceneforge-core" }
+sceneforge-mcp = { path = "../sceneforge-mcp" }
+sceneforge-media = { path = "../sceneforge-media" }
+sceneforge-render = { path = "../sceneforge-render" }
+sceneforge-storage = { path = "../sceneforge-storage" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+tokio-stream.workspace = true
+tokio-util.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+reqwest.workspace = true

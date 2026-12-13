@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sceneforge": {
+      "serverUrl": "https://your-domain.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer YOUR_SCENEFORGE_TOKEN"
+      },
+      "timeoutSeconds": 600
+    }
+  }
+}

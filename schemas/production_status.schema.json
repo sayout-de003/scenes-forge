@@ -1,0 +1,117 @@
+{
+  "$defs": {
+    "ExecutionMode": {
+      "description": "AI execution mode from PRD Section 5.5.",
+      "enum": [
+        "supervised",
+        "autonomous",
+        "review_first"
+      ],
+      "type": "string"
+    },
+    "ProductionStage": {
+      "description": "Lifecycle stages of a production from PRD Section 6.1.",
+      "enum": [
+        "creative_interpretation",
+        "screenplay_and_direction",
+        "visual_development",
+        "character_and_asset_production",
+        "environment_production",
+        "storyboard_and_shot_planning",
+        "animation",
+        "cinematography",
+        "vfx_and_sound",
+        "scene_compilation",
+        "preview_and_inspection",
+        "correction",
+        "final_rendering",
+        "post_production",
+        "delivered",
+        "cancelled"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Production status snapshot returned by REST and MCP tools.",
+  "properties": {
+    "active_workers": {
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "artifacts_count": {
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "compiled_shots": {
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "execution_mode": {
+      "$ref": "#/$defs/ExecutionMode"
+    },
+    "latest_export_path": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pending_approvals": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "render_jobs_completed": {
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "render_jobs_total": {
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "stage": {
+      "$ref": "#/$defs/ProductionStage"
+    },
+    "status": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "total_shots": {
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "project_id",
+    "title",
+    "stage",
+    "execution_mode",
+    "status",
+    "total_shots",
+    "compiled_shots",
+    "render_jobs_total",
+    "render_jobs_completed",
+    "active_workers",
+    "artifacts_count",
+    "pending_approvals",
+    "updated_at"
+  ],
+  "title": "ProductionStatus",
+  "type": "object"
+}

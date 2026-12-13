@@ -1,0 +1,19 @@
+[package]
+name = "sceneforge-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+chrono.workspace = true
+hex.workspace = true
+sceneforge-compiler = { path = "../sceneforge-compiler" }
+sceneforge-core = { path = "../sceneforge-core" }
+sceneforge-storage = { path = "../sceneforge-storage" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
